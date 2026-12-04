@@ -1,7 +1,6 @@
 <script lang="ts">
 	import RecentActivityCard from '#lib/components/history/RecentActivityCard.svelte';
 	import SpeechStudio from '#lib/components/studio/SpeechStudio.svelte';
-	import UsageCard from '#lib/components/studio/UsageCard.svelte';
 	import { studio } from '#lib/studio.svelte';
 </script>
 
@@ -14,7 +13,6 @@
 		<SpeechStudio bind:selectedVoice={studio.voice} />
 	</div>
 	<div class="space-y-6 xl:col-span-4">
-		<UsageCard />
 		<RecentActivityCard />
 	</div>
 </div>

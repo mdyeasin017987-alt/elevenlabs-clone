@@ -140,14 +140,14 @@
 		<div class="relative flex items-center justify-between gap-3 pb-3">
 			<div class="flex min-w-0 items-center gap-3">
 				<div
-					class="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-foreground/80 text-lg font-bold text-white"
+					class="grid size-7 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-foreground/80 text-lg font-bold text-white"
 					aria-hidden="true"
 				>
 					{voice.name.charAt(0)}
 				</div>
 				<div class="min-w-0">
-					<p class="truncate font-semibold">{voice.name}</p>
-					<p class="truncate text-sm text-muted-foreground">{voice.style} voice · {voice.detail}</p>
+					<p class="truncate text-[0.9rem] font-semibold">{voice.name}</p>
+					<p class="truncate text-[0.66rem] text-muted-foreground">{voice.style} voice · {voice.detail}</p>
 				</div>
 			</div>
 
@@ -216,20 +216,7 @@
 				<ChevronDown class="pointer-events-none absolute right-3 size-4 text-muted-foreground" />
 			</label>
 
-			<label class="relative flex h-11 items-center rounded-full border bg-background pl-3.5 pr-8 text-sm font-medium">
-				<Volume2 class="size-4 shrink-0" aria-hidden="true" />
-				<span class="sr-only">Voice</span>
-				<select
-					bind:value={selectedVoice}
-					onchange={(event) => (language = voiceByName(event.currentTarget.value).lang)}
-					class="w-full min-w-0 cursor-pointer appearance-none bg-transparent pl-2 outline-none"
-				>
-					{#each voices as item}
-						<option value={item.name}>{item.name}</option>
-					{/each}
-				</select>
-				<ChevronDown class="pointer-events-none absolute right-3 size-4 text-muted-foreground" />
-			</label>
+
 
 			<label class="relative flex h-11 items-center rounded-full border bg-background pl-3.5 pr-8 text-sm font-medium">
 				<Gauge class="size-4 shrink-0" aria-hidden="true" />

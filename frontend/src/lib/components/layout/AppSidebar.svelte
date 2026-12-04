@@ -2,13 +2,22 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { LogOut, Moon, Sun } from '@lucide/svelte';
+	import { onMount } from 'svelte';
 	import { toggleMode } from 'mode-watcher';
 	import { BrandMark } from '#lib/components/ui';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { currentUser } from '#lib/data/dashboard';
 	import { isActivePath, navGroups, settingsNavItem } from '#lib/data/navigation';
+	import { loadOnboarding, onboardingState, roleLabel } from '#lib/onboarding.svelte';
 
 	const sidebar = Sidebar.useSidebar();
+
+	onMount(loadOnboarding);
+
+	const displayName = $derived(onboardingState.firstName || currentUser.name);
+	const displayWorkspace = $derived(
+		onboardingState.role ? `${roleLabel(onboardingState.role)} workspace` : currentUser.workspace
+	);
 
 	// On phones the sidebar is a sheet: close it after every navigation.
 	afterNavigate(() => sidebar.setOpenMobile(false));
@@ -90,11 +99,11 @@
 								class="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand"
 								aria-hidden="true"
 							>
-								{currentUser.name[0]}
+								{displayName[0]}
 							</span>
 							<span class="grid flex-1 text-left leading-tight">
-								<span class="truncate text-sm font-semibold">{currentUser.name}</span>
-								<span class="truncate text-xs text-muted-foreground">{currentUser.workspace}</span>
+								<span class="truncate text-sm font-semibold">{displayName}</span>
+								<span class="truncate text-xs text-muted-foreground">{displayWorkspace}</span>
 							</span>
 							<LogOut class="size-4 text-muted-foreground" />
 						</a>

@@ -49,7 +49,6 @@ export function voiceByName(name: string): Voice {
 	return voices.find((voice) => voice.name === name) ?? voices[0];
 }
 
-export const usage = { used: 7500, limit: 10000 } as const;
 
 export const activities = [
 	{ title: 'বাংলা ভয়েস টেস্ট', age: '2 minutes ago', text: 'আজকের দিনটি সুন্দর হোক।', lang: 'bn-BD', voice: 'Ayesha' },

@@ -2,7 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { Button, Input } from '#lib/components/ui';
 	import * as Field from '#lib/components/ui/field';
+	import { prefillOnboardingName } from '#lib/onboarding.svelte';
 
+	let fullName = $state('');
 	let password = $state('');
 	let confirm = $state('');
 	let submitted = $state(false);
@@ -10,12 +12,13 @@
 	const tooShort = $derived(password.length > 0 && password.length < 8);
 	const mismatch = $derived(confirm.length > 0 && password !== confirm);
 
-	// Demo only: there is no auth backend yet, so a valid form just opens the dashboard.
+	// Demo only: there is no auth backend yet, so a valid form routes to onboarding.
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
 		submitted = true;
 		if (password.length < 8 || password !== confirm) return;
-		goto('/home');
+		prefillOnboardingName(fullName);
+		goto('/onboarding');
 	}
 </script>
 
@@ -27,7 +30,7 @@
 		</div>
 		<Field.Field>
 			<Field.Label for="signup-name">Full name</Field.Label>
-			<Input id="signup-name" name="name" type="text" required autocomplete="name" placeholder="Your name" />
+			<Input id="signup-name" name="name" type="text" required autocomplete="name" placeholder="Your name" bind:value={fullName} />
 		</Field.Field>
 		<Field.Field>
 			<Field.Label for="signup-email">Email</Field.Label>
