@@ -28,18 +28,18 @@
 </script>
 
 <svelte:head>
-	<title>Settings - Vocalis</title>
+	<title>Settings - Dohnilabs</title>
 </svelte:head>
 
 <section class="max-w-2xl space-y-6" aria-labelledby="settings-title">
 	<SectionHeading id="settings-title" title="Settings" icon={Settings} />
 
 	<Card>
-		<CardHeader class="flex flex-row items-start justify-between gap-4">
+		<CardHeader class="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-start">
 			<div class="space-y-1">
 				<CardTitle>Workspace Profile</CardTitle>
 				<CardDescription>
-					Personalization preferences saved during your Vocalis onboarding.
+					Personalization preferences saved during your Dohnilabs onboarding.
 				</CardDescription>
 			</div>
 			<Button href="/onboarding" variant="outline" size="sm" class="shrink-0 gap-1.5">

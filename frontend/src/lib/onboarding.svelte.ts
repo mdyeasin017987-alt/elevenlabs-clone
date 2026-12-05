@@ -59,7 +59,7 @@ export const ROLES = [
 	{
 		id: 'developer',
 		title: 'Developer / Engineer',
-		subtitle: 'Build with Vocalis',
+		subtitle: 'Build with Dohnilabs',
 		icon: Code2
 	},
 	{
@@ -168,8 +168,8 @@ export const ONBOARDING_LANGUAGES = [
 	{ value: 'ja-JP', label: 'Japanese (日本語)' }
 ] as const;
 
-const DATA_KEY = 'vocalis-onboarding';
-const COMPLETE_KEY = 'vocalis-onboarding-complete';
+const DATA_KEY = 'dohnilabs-onboarding';
+const COMPLETE_KEY = 'dohnilabs-onboarding-complete';
 
 const defaultState = (): OnboardingData => ({
 	firstName: '',

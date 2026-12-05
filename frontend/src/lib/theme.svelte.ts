@@ -11,26 +11,34 @@ export const palettes = [
 
 export type PaletteId = (typeof palettes)[number]['id'];
 
-const STORAGE_KEY = 'vocalis-palette';
+const STORAGE_KEY = 'dohnilabs-palette';
 
 export const theme = $state<{ palette: PaletteId }>({ palette: 'ink' });
 
 /** Read the saved palette into state. Call once from `onMount`. */
 export function loadPalette(): void {
+	if (typeof window === 'undefined') return;
 	try {
 		const saved = localStorage.getItem(STORAGE_KEY);
-		if (saved && palettes.some((p) => p.id === saved)) theme.palette = saved as PaletteId;
+		if (saved && palettes.some((p) => p.id === saved)) {
+			setPalette(saved as PaletteId, false);
+		}
 	} catch {
 		// Storage can be blocked (private mode); the default palette is fine.
 	}
 }
 
-export function setPalette(id: PaletteId): void {
+export function setPalette(id: PaletteId, persist = true): void {
+	if (!palettes.some((p) => p.id === id)) return;
 	theme.palette = id;
-	document.documentElement.setAttribute('data-palette', id);
-	try {
-		localStorage.setItem(STORAGE_KEY, id);
-	} catch {
-		// Not persisted, still applied for this visit.
+	if (typeof document !== 'undefined') {
+		document.documentElement.setAttribute('data-palette', id);
+	}
+	if (persist && typeof localStorage !== 'undefined') {
+		try {
+			localStorage.setItem(STORAGE_KEY, id);
+		} catch {
+			// Not persisted, still applied for this visit.
+		}
 	}
 }

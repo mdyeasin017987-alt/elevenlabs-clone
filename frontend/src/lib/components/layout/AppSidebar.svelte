@@ -29,9 +29,9 @@
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton size="lg">
 					{#snippet child({ props })}
-						<a href="/" aria-label="Vocalis landing page" {...props}>
+						<a href="/" aria-label="Dohnilabs landing page" {...props}>
 							<BrandMark compact />
-							<span class="text-lg font-bold tracking-tight">Vocalis</span>
+							<span class="text-lg font-bold tracking-tight">Dohnilabs</span>
 						</a>
 					{/snippet}
 				</Sidebar.MenuButton>
@@ -69,7 +69,11 @@
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton isActive={isActivePath(page.url.pathname, settingsNavItem.href)}>
 					{#snippet child({ props })}
-						<a href={settingsNavItem.href} {...props}>
+						<a
+							href={settingsNavItem.href}
+							aria-current={isActivePath(page.url.pathname, settingsNavItem.href) ? 'page' : undefined}
+							{...props}
+						>
 							<settingsNavItem.icon />
 							<span>{settingsNavItem.title}</span>
 						</a>
@@ -99,7 +103,7 @@
 								class="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand"
 								aria-hidden="true"
 							>
-								{displayName[0]}
+								{displayName.trim().charAt(0).toUpperCase() || 'V'}
 							</span>
 							<span class="grid flex-1 text-left leading-tight">
 								<span class="truncate text-sm font-semibold">{displayName}</span>

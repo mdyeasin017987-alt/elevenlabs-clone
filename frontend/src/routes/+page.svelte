@@ -10,8 +10,8 @@
 </script>
 
 <svelte:head>
-	<title>Vocalis - Create realistic AI voices in seconds</title>
-	<meta name="description" content="Create realistic AI voices in seconds with Vocalis." />
+	<title>Dohnilabs - Create realistic AI voices in seconds</title>
+	<meta name="description" content="Create realistic AI voices in seconds with Dohnilabs." />
 </svelte:head>
 
 <div class="page-shell">

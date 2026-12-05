@@ -3,7 +3,7 @@
 </script>
 
 <svelte:head>
-	<title>Get Started - Vocalis</title>
+	<title>Get Started - Dohnilabs</title>
 </svelte:head>
 
 <OnboardingFlow />

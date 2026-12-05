@@ -12,6 +12,7 @@
 		SlidersHorizontal,
 		Volume2
 	} from '@lucide/svelte';
+	import { onDestroy } from 'svelte';
 	import { Button } from '#lib/components/ui';
 	import { languages, voiceByName, voices } from '#lib/data/dashboard';
 	import { player, speak, speechSupported, stopSpeaking } from '#lib/speech.svelte';
@@ -132,6 +133,11 @@
 		language = voiceByName(name).lang;
 		pickingVoice = false;
 	}
+
+	// Stop browser speech and clear studio intervals when the component unmounts.
+	onDestroy(() => {
+		if (speakingStudio) stopSpeaking();
+	});
 </script>
 
 <div id="studio" class="space-y-3">

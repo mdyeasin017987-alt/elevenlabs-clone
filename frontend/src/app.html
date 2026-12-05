@@ -5,10 +5,13 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<script>
-			// Re-apply the saved colour palette before first paint (avoids a flash). See src/lib/theme.svelte.ts.
+			// Re-apply only known palette IDs before first paint.
 			try {
-				var p = localStorage.getItem('vocalis-palette');
-				if (p) document.documentElement.setAttribute('data-palette', p);
+				var allowedPalettes = ['ink', 'blue', 'violet', 'emerald', 'rose'];
+				var p = localStorage.getItem('dohnilabs-palette');
+				if (p && allowedPalettes.indexOf(p) !== -1) {
+					document.documentElement.setAttribute('data-palette', p);
+				}
 			} catch (e) {}
 		</script>
 		%sveltekit.head%

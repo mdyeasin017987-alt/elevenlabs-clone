@@ -15,9 +15,9 @@
 
 <header class="topbar">
 	<div class="container topbar-inner">
-		<a class="brand" href="/" aria-label="Vocalis home">
+		<a class="brand" href="/" aria-label="Dohnilabs home">
 			<BrandMark />
-			<span class="brand-name">Vocalis</span>
+			<span class="brand-name">Dohnilabs</span>
 		</a>
 		<nav id="primary-nav" class="desktop-nav" class:open={menuOpen} aria-label="Main navigation">
 			{#each navItems as item}
