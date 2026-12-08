@@ -3,9 +3,15 @@ import modal
 import subprocess
 
 # App name
-app = modal.App("vocalis-maya3")
+app = modal.App("vocalis-maya3-cpu")
 
-# Build Python environment and install Maya3
+# Persistent Hugging Face cache
+hf_cache = modal.Volume.from_name(
+    "maya3-hf-cache",
+    create_if_missing=True
+)
+
+# Build Python environment
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("git")
@@ -13,14 +19,17 @@ image = (
         "git clone https://github.com/MayaResearch/maya2-native /opt/maya3"
         " && cd /opt/maya3"
         " && pip install -e '.[server]'"
-        " --extra-index-url https://download.pytorch.org/whl/cu128"
     )
 )
 
-# Deploy Maya3 server on GPU
+# Deploy Maya3 on CPU only
 @app.function(
     image=image,
-    gpu="L4",
+    cpu=4.0,
+    memory=16384,
+    volumes={
+        "/root/.cache/huggingface": hf_cache
+    },
     timeout=3600,
     startup_timeout=1200,
     scaledown_window=300,
@@ -46,4 +55,3 @@ def maya3_server():
         "--max-seats",
         "1",
     ])
-  

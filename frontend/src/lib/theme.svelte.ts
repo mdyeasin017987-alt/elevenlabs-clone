@@ -1,5 +1,4 @@
-// Colour palette switching. The actual colours live in src/app.css (see the THEME block).
-// Light/dark is handled separately by `mode-watcher` (sidebar toggle).
+import type { PaletteId } from '#lib/types/user';
 
 export const palettes = [
 	{ id: 'ink', label: 'Ink' },
@@ -9,36 +8,46 @@ export const palettes = [
 	{ id: 'rose', label: 'Rose' }
 ] as const;
 
-export type PaletteId = (typeof palettes)[number]['id'];
+export type { PaletteId };
 
-const STORAGE_KEY = 'dohnilabs-palette';
+const VALID_PALETTES = new Set<string>(palettes.map((p) => p.id));
+const STORAGE_KEY = 'vocalis-palette';
 
-export const theme = $state<{ palette: PaletteId }>({ palette: 'ink' });
+export function isValidPalette(value: string | null | undefined): value is PaletteId {
+	return Boolean(value && VALID_PALETTES.has(value));
+}
 
-/** Read the saved palette into state. Call once from `onMount`. */
-export function loadPalette(): void {
-	if (typeof window === 'undefined') return;
+export function getSavedPalette(): PaletteId {
+	if (typeof window === 'undefined') return 'ink';
 	try {
-		const saved = localStorage.getItem(STORAGE_KEY);
-		if (saved && palettes.some((p) => p.id === saved)) {
-			setPalette(saved as PaletteId, false);
-		}
+		const saved = window.localStorage.getItem(STORAGE_KEY);
+		if (isValidPalette(saved)) return saved;
 	} catch {
-		// Storage can be blocked (private mode); the default palette is fine.
+		// Private mode or blocked storage.
+	}
+	return 'ink';
+}
+
+export function applyPalette(id: PaletteId): void {
+	if (typeof document === 'undefined') return;
+	if (!isValidPalette(id)) return;
+	document.documentElement.setAttribute('data-palette', id);
+	try {
+		window.localStorage.setItem(STORAGE_KEY, id);
+	} catch {
+		// Ignore storage failure; DOM attribute is still updated.
 	}
 }
 
-export function setPalette(id: PaletteId, persist = true): void {
-	if (!palettes.some((p) => p.id === id)) return;
+// Legacy browser-safe reactive helper preserved for gradual migration.
+export const theme = $state<{ palette: PaletteId }>({ palette: 'ink' });
+
+export function loadPalette(): void {
+	theme.palette = getSavedPalette();
+}
+
+export function setPalette(id: PaletteId): void {
+	if (!isValidPalette(id)) return;
 	theme.palette = id;
-	if (typeof document !== 'undefined') {
-		document.documentElement.setAttribute('data-palette', id);
-	}
-	if (persist && typeof localStorage !== 'undefined') {
-		try {
-			localStorage.setItem(STORAGE_KEY, id);
-		} catch {
-			// Not persisted, still applied for this visit.
-		}
-	}
+	applyPalette(id);
 }

@@ -5,11 +5,10 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<script>
-			// Re-apply only known palette IDs before first paint.
+			// Re-apply a validated colour palette before first paint to prevent FOUC.
 			try {
-				var allowedPalettes = ['ink', 'blue', 'violet', 'emerald', 'rose'];
-				var p = localStorage.getItem('dohnilabs-palette');
-				if (p && allowedPalettes.indexOf(p) !== -1) {
+				var p = localStorage.getItem('vocalis-palette');
+				if (p === 'ink' || p === 'blue' || p === 'violet' || p === 'emerald' || p === 'rose') {
 					document.documentElement.setAttribute('data-palette', p);
 				}
 			} catch (e) {}
