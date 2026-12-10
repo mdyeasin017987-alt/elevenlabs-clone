@@ -31,6 +31,23 @@
 $ bun install
 ```
 
+## Authentication and text-to-speech
+
+The API is served under `/api/v1`; interactive API documentation is at
+`/api/v1/docs`. Auth routes include registration, email verification, login,
+refresh, logout, current-user lookup, and password reset. Protected routes use
+Bearer access tokens and refresh tokens are stored in an HTTP-only cookie.
+`POST /api/v1/auth/resend-verification` can issue a fresh verification link,
+including for existing users who predate password authentication.
+
+Configure `.env` from `.env.example` before starting the API. Set separate
+random JWT secrets (at least 32 characters), a Resend API key, `APP_URL`, and
+the database connection. Maya3 generation additionally requires the Modal
+endpoint and proxy credentials. Run `npm run db:generate` and
+`npm run db:migrate` to create the authentication and TTS tables.
+
+See [docs/tts-api.md](./docs/tts-api.md) for TTS routes and deployment notes.
+
 ## Compile and run the project
 
 ```bash
