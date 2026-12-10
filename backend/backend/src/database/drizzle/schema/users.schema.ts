@@ -1,9 +1,14 @@
 import {
+  boolean,
+  pgEnum,
   pgTable,
   uuid,
   varchar,
   timestamp,
+  text,
 } from 'drizzle-orm/pg-core';
+
+export const userRoleEnum = pgEnum('user_role', ['user', 'admin']);
 
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -17,6 +22,15 @@ export const users = pgTable('users', {
   name: varchar('name', {
     length: 255,
   }),
+
+  passwordHash: text('password_hash'),
+  role: userRoleEnum('role').notNull().default('user'),
+  isVerified: boolean('is_verified').notNull().default(false),
+  verificationToken: text('verification_token'),
+  verificationTokenExpiresAt: timestamp('verification_token_expires_at'),
+  resetToken: text('reset_token'),
+  resetTokenExpiresAt: timestamp('reset_token_expires_at'),
+  refreshTokenHash: text('refresh_token_hash'),
 
   createdAt: timestamp('created_at', {
     withTimezone: true,

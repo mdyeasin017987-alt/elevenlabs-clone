@@ -27,16 +27,16 @@ bun run start:dev
 
 On startup, `DatabaseService` runs `SELECT 1`. A successful log says `Connected to Neon PostgreSQL successfully`. No migration is needed just to verify connectivity.
 
-## 4. Migrations (later, when the schema is ready)
+## 4. Migrations
 
-When you are ready to create the database tables, generate and apply migrations:
+The authentication, tasks, projects, TTS generation, and usage tables are
+defined in the Drizzle schema. Generate and apply their migration:
 
 ```bash
 bun run db:generate
 bun run db:migrate
 ```
 
-The current `users.schema.ts` is retained from the uploaded project, but no user module, CRUD endpoints, or migration is being added in this connection-only step.
 
 ## Notes
 
