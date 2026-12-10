@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head>
-	<title>Voice Cloning - Vocalis</title>
+	<title>Voice Cloning - Dohnilabs</title>
 </svelte:head>
 
 <Card class="px-4 py-10">

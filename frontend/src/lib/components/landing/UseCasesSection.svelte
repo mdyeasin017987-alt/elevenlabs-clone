@@ -7,6 +7,6 @@
 	];
 </script>
 
-<section class="use-cases" id="use-cases"><div class="container use-cases-inner"><span class="mini-heading center">Use Cases</span><h2>Built for every creator</h2><p>Whether you're a content creator, developer, or business owner — Vocalis helps you bring ideas to life.</p><div class="use-case-grid">
+<section class="use-cases" id="use-cases"><div class="container use-cases-inner"><span class="mini-heading center">Use Cases</span><h2>Built for every creator</h2><p>Whether you're a content creator, developer, or business owner — Dohnilabs helps you bring ideas to life.</p><div class="use-case-grid">
 	{#each useCases as item}<a class="use-case-card" href="#voices"><div class="use-case-icon" aria-hidden="true"><svg viewBox="0 0 24 24">{#each item.paths as d}<path {d} />{/each}</svg></div><h3>{item.title}</h3><p>{item.copy}</p><div class="arrow-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7" /></svg></div></a>{/each}
 </div></div></section>

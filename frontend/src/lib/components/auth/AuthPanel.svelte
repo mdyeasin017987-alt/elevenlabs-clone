@@ -4,9 +4,9 @@
 
 <!-- Decorative side panel (login-04 / signup-04 layout). Colours follow the brand variable. -->
 <div class="relative hidden flex-col justify-between overflow-hidden bg-linear-to-br from-brand to-brand/50 p-8 text-brand-foreground md:flex">
-	<a href="/" class="flex items-center gap-2.5 self-start" aria-label="Vocalis home">
+	<a href="/" class="flex items-center gap-2.5 self-start" aria-label="Dohnilabs home">
 		<BrandMark />
-		<span class="text-xl font-bold tracking-tight">Vocalis</span>
+		<span class="text-xl font-bold tracking-tight">Dohnilabs</span>
 	</a>
 	<div class="space-y-3">
 		<h2 class="text-3xl leading-tight font-extrabold tracking-tight">Turn your text into lifelike speech</h2>

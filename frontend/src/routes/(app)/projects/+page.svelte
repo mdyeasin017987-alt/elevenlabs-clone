@@ -3,7 +3,7 @@
 </script>
 
 <svelte:head>
-	<title>Projects - Vocalis</title>
+	<title>Projects - Dohnilabs</title>
 </svelte:head>
 
 <ProjectList />

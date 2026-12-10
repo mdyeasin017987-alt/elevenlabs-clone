@@ -2,20 +2,32 @@
 	import { goto } from '$app/navigation';
 	import { Button, Input } from '#lib/components/ui';
 	import * as Field from '#lib/components/ui/field';
+	import { getApiConfig } from '#lib/api/config';
 
-	// Demo only: there is no auth backend yet, so a valid form just opens the dashboard.
+	let submitted = $state(false);
+	let errorMessage = $state('');
+
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
+		submitted = true;
+		const config = getApiConfig();
+		if (!config.isMockMode) {
+			errorMessage = 'Sign-in is unavailable until a backend session service is configured.';
+			return;
+		}
 		goto('/home');
 	}
 </script>
 
-<form onsubmit={submit}>
+<form onsubmit={submit} aria-busy={submitted}>
 	<Field.Group>
 		<div class="flex flex-col gap-1">
 			<h1 class="text-2xl font-bold tracking-tight">Welcome back</h1>
-			<p class="text-sm text-balance text-muted-foreground">Sign in to your Vocalis account</p>
+			<p class="text-sm text-balance text-muted-foreground">Sign in to your Dohnilabs account</p>
 		</div>
+		{#if errorMessage}
+			<p role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{errorMessage}</p>
+		{/if}
 		<Field.Field>
 			<Field.Label for="login-email">Email</Field.Label>
 			<Input id="login-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" />

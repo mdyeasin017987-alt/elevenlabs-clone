@@ -3,9 +3,22 @@
  * Add a page here (and create its route folder under `src/routes/(app)/`)
  * and it appears in the sidebar, header title and quick links automatically.
  */
+import type { Component } from 'svelte';
 import { AudioLines, Box, FolderClosed, History, House, Library, Mic, Settings } from '@lucide/svelte';
 
-export const navGroups = [
+export interface NavItem {
+	readonly title: string;
+	readonly href: string;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	readonly icon: Component<any>;
+}
+
+export interface NavGroup {
+	readonly label: string;
+	readonly items: readonly NavItem[];
+}
+
+export const navGroups: readonly NavGroup[] = [
 	{
 		label: 'Create',
 		items: [
@@ -23,16 +36,16 @@ export const navGroups = [
 			{ title: 'History', href: '/history', icon: History }
 		]
 	}
-] as const;
+];
 
-export const settingsNavItem = { title: 'Settings', href: '/settings', icon: Settings } as const;
+export const settingsNavItem: NavItem = { title: 'Settings', href: '/settings', icon: Settings };
 
-const allItems = [...navGroups.flatMap((group) => group.items), settingsNavItem];
+const allItems: readonly NavItem[] = [...navGroups.flatMap((group) => group.items), settingsNavItem];
 
 export function isActivePath(pathname: string, href: string): boolean {
 	return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function titleForPath(pathname: string): string {
-	return allItems.find((item) => isActivePath(pathname, item.href))?.title ?? 'Vocalis';
+	return allItems.find((item) => isActivePath(pathname, item.href))?.title ?? 'Dohnilabs';
 }

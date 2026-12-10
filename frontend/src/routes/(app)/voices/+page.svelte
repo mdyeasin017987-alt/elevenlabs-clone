@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head>
-	<title>Voice Library - Vocalis</title>
+	<title>Voice Library - Dohnilabs</title>
 </svelte:head>
 
 <VoiceLibrary bind:selectedVoice={studio.voice} />

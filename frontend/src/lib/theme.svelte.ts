@@ -1,5 +1,4 @@
-// Colour palette switching. The actual colours live in src/app.css (see the THEME block).
-// Light/dark is handled separately by `mode-watcher` (sidebar toggle).
+import type { PaletteId } from '#lib/types/user';
 
 export const palettes = [
 	{ id: 'ink', label: 'Ink' },
@@ -9,28 +8,46 @@ export const palettes = [
 	{ id: 'rose', label: 'Rose' }
 ] as const;
 
-export type PaletteId = (typeof palettes)[number]['id'];
+export type { PaletteId };
 
+const VALID_PALETTES = new Set<string>(palettes.map((p) => p.id));
 const STORAGE_KEY = 'vocalis-palette';
 
-export const theme = $state<{ palette: PaletteId }>({ palette: 'ink' });
+export function isValidPalette(value: string | null | undefined): value is PaletteId {
+	return Boolean(value && VALID_PALETTES.has(value));
+}
 
-/** Read the saved palette into state. Call once from `onMount`. */
-export function loadPalette(): void {
+export function getSavedPalette(): PaletteId {
+	if (typeof window === 'undefined') return 'ink';
 	try {
-		const saved = localStorage.getItem(STORAGE_KEY);
-		if (saved && palettes.some((p) => p.id === saved)) theme.palette = saved as PaletteId;
+		const saved = window.localStorage.getItem(STORAGE_KEY);
+		if (isValidPalette(saved)) return saved;
 	} catch {
-		// Storage can be blocked (private mode); the default palette is fine.
+		// Private mode or blocked storage.
+	}
+	return 'ink';
+}
+
+export function applyPalette(id: PaletteId): void {
+	if (typeof document === 'undefined') return;
+	if (!isValidPalette(id)) return;
+	document.documentElement.setAttribute('data-palette', id);
+	try {
+		window.localStorage.setItem(STORAGE_KEY, id);
+	} catch {
+		// Ignore storage failure; DOM attribute is still updated.
 	}
 }
 
+// Legacy browser-safe reactive helper preserved for gradual migration.
+export const theme = $state<{ palette: PaletteId }>({ palette: 'ink' });
+
+export function loadPalette(): void {
+	theme.palette = getSavedPalette();
+}
+
 export function setPalette(id: PaletteId): void {
+	if (!isValidPalette(id)) return;
 	theme.palette = id;
-	document.documentElement.setAttribute('data-palette', id);
-	try {
-		localStorage.setItem(STORAGE_KEY, id);
-	} catch {
-		// Not persisted, still applied for this visit.
-	}
+	applyPalette(id);
 }

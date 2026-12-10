@@ -3,7 +3,7 @@
 </script>
 
 <svelte:head>
-	<title>Models - Vocalis</title>
+	<title>Models - Dohnilabs</title>
 </svelte:head>
 
 <ModelList />

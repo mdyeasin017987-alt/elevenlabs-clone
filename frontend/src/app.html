@@ -5,10 +5,12 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<script>
-			// Re-apply the saved colour palette before first paint (avoids a flash). See src/lib/theme.svelte.ts.
+			// Re-apply a validated colour palette before first paint to prevent FOUC.
 			try {
 				var p = localStorage.getItem('vocalis-palette');
-				if (p) document.documentElement.setAttribute('data-palette', p);
+				if (p === 'ink' || p === 'blue' || p === 'violet' || p === 'emerald' || p === 'rose') {
+					document.documentElement.setAttribute('data-palette', p);
+				}
 			} catch (e) {}
 		</script>
 		%sveltekit.head%

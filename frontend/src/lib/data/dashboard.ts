@@ -49,13 +49,12 @@ export function voiceByName(name: string): Voice {
 	return voices.find((voice) => voice.name === name) ?? voices[0];
 }
 
-export const usage = { used: 7500, limit: 10000 } as const;
 
 export const activities = [
 	{ title: 'বাংলা ভয়েস টেস্ট', age: '2 minutes ago', text: 'আজকের দিনটি সুন্দর হোক।', lang: 'bn-BD', voice: 'Ayesha' },
 	{ title: 'Product Demo Voice', age: '1 hour ago', text: 'Meet the next generation of thoughtful audio experiences.', lang: 'en-US', voice: 'Adam' },
 	{ title: 'My Project', age: '2 hours ago', text: 'Your story, brought naturally to life.', lang: 'en-US', voice: 'Sofia' },
-	{ title: 'Welcome message', age: 'Yesterday', text: 'Thank you for choosing Vocalis.', lang: 'en-US', voice: 'Emily' },
+	{ title: 'Welcome message', age: 'Yesterday', text: 'Thank you for choosing Dohnilabs.', lang: 'en-US', voice: 'Emily' },
 	{ title: 'শুভ সকাল', age: '2 days ago', text: 'শুভ সকাল! আজ আপনার দিনটি ভালো কাটুক।', lang: 'bn-BD', voice: 'Rahim' }
 ] as const;
 
@@ -68,7 +67,7 @@ export const projects = [
 export const models = [
 	{
 		id: 'v3',
-		name: 'Vocalis v3 (Multilingual)',
+		name: 'Dohnilabs v3 (Multilingual)',
 		version: 'v3',
 		isNew: true,
 		text: 'Our most expressive model yet. Better emotion, higher quality, and support for multiple languages.',
@@ -76,7 +75,7 @@ export const models = [
 	},
 	{
 		id: 'flash',
-		name: 'Vocalis Flash',
+		name: 'Dohnilabs Flash',
 		version: 'Fl',
 		isNew: false,
 		text: 'Low-latency model for quick previews and interactive experiences.',
@@ -84,7 +83,7 @@ export const models = [
 	},
 	{
 		id: 'bangla',
-		name: 'Vocalis Bangla Natural',
+		name: 'Dohnilabs Bangla Natural',
 		version: 'বা',
 		isNew: false,
 		text: 'Tuned for natural Bangla pronunciation and rhythm.',
