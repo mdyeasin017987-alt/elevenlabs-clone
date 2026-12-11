@@ -33,6 +33,10 @@ const environmentSchema = z.object({
   RESEND_API_KEY: z.string().min(1),
   APP_URL: z.string().url(),
   CORS_ORIGIN: z.string().url().default('http://localhost:5173'),
+  GOOGLE_CLIENT_ID: z.string().min(1),
+  GOOGLE_CLIENT_SECRET: z.string().min(1),
+  GOOGLE_CALLBACK_URL: z.string().url(),
+  FRONTEND_URL: z.string().url(),
   DATABASE_URL: z
     .string()
     .url()
