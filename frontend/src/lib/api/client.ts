@@ -205,6 +205,12 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
 
 			try {
 				const headers = new Headers(options.headers);
+				if (typeof window !== 'undefined') {
+                    const accessToken = sessionStorage.getItem('vocalis_access_token');
+                    if (accessToken) {
+                        headers.set('Authorization',`Bearer ${accessToken}`);
+					}
+				}
 				headers.set('Accept', 'application/json');
 
 				if (options.idempotencyKey) {
