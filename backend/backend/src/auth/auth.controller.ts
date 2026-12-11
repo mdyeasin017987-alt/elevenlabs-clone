@@ -26,11 +26,15 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import { ResendVerificationDto } from './dto/resend-verification.dto.js';
 import { Throttle } from '@nestjs/throttler';
+import { GoogleOAuthService } from './google-oauth.service.js';
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+  private authService: AuthService,
+  private googleOAuthService: GoogleOAuthService,
+) {}
 
   // POST /api/auth/register
   @Public()
