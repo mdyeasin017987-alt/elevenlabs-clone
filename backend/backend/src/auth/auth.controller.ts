@@ -36,6 +36,29 @@ export class AuthController {
   private googleOAuthService: GoogleOAuthService,
 ) {}
 
+  // GET /api/v1/auth/google
+@Public()
+@Get('google')
+@Throttle({ default: { ttl: 60000, limit: 10 } })
+@ApiOperation({ summary: 'Start Google OAuth login' })
+googleLogin(@Res() res: Response) {
+  return this.googleOAuthService.start(res);
+}
+
+// GET /api/v1/auth/google/callback
+@Public()
+@Get('google/callback')
+@Throttle({ default: { ttl: 60000, limit: 10 } })
+@ApiOperation({ summary: 'Google OAuth callback' })
+async googleCallback(
+  @Req() req: Request,
+  @Res() res: Response,
+  @Query('code') code: string,
+  @Query('state') state: string,
+) {
+  return this.googleOAuthService.callback(req, res, code, state);
+}
+
   // POST /api/auth/register
   @Public()
   @Post('register')
