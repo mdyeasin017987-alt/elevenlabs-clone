@@ -193,8 +193,9 @@ export class AuthService {
   async logout(userId: string, res: Response) {
     await this.usersService.update(userId, { refreshTokenHash: null });
 
-    res.clearCookie('refresh_token');
-    return { message: 'Logged out successfully' };
+    res.clearCookie('refresh_token', {
+          path: '/api/v1/auth',
+});
   }
 
   async forgotPassword(email: string) {
