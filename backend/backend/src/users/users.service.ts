@@ -14,6 +14,12 @@ export class UsersService {
     });
   }
 
+  async findByGoogleId(googleId: string) {
+  return this.database.db.query.users.findFirst({
+    where: eq(users.googleId, googleId),
+  });
+  }
+
   async findByResetToken(token: string) {
     return this.database.db.query.users.findFirst({
       where: eq(users.resetToken, token),

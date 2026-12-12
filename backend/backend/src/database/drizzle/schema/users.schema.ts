@@ -24,6 +24,7 @@ export const users = pgTable('users', {
   }),
 
   passwordHash: text('password_hash'),
+  googleId: varchar('google_id', {length: 255,}).unique(),
   role: userRoleEnum('role').notNull().default('user'),
   isVerified: boolean('is_verified').notNull().default(false),
   verificationToken: text('verification_token'),

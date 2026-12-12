@@ -193,8 +193,9 @@ export class AuthService {
   async logout(userId: string, res: Response) {
     await this.usersService.update(userId, { refreshTokenHash: null });
 
-    res.clearCookie('refresh_token');
-    return { message: 'Logged out successfully' };
+    res.clearCookie('refresh_token', {
+          path: '/api/v1/auth',
+});
   }
 
   async forgotPassword(email: string) {
@@ -274,11 +275,13 @@ export class AuthService {
   }
 
   private setRefreshTokenCookie(res: Response, refreshToken: string) {
-    res.cookie('refresh_token', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-  }
+  res.cookie('refresh_token', refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/api/v1/auth',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+}
+  
 }
