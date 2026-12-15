@@ -12,7 +12,6 @@ import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { HistoryModule } from './history/history.module.js';
 import { ModelsModule } from './models/models.module.js';
-import { ProjectsModule } from './projects/projects.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 import { TtsModule } from './tts/tts.module.js';
 import { UsageModule } from './usage/usage.module.js';
@@ -20,6 +19,9 @@ import { UsersModule } from './users/users.module.js';
 import { VoicesModule } from './voices/voices.module.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
+import { HealthController } from './health/health.controller.js';
+import { BillingModule } from './billing/billing.module.js';
+import { SentryModule } from '@sentry/nestjs/setup';
 
 const environmentSchema = z.object({
   NODE_ENV: z
@@ -43,6 +45,7 @@ const environmentSchema = z.object({
     .refine((value) => value.startsWith('postgresql://'), {
       message: 'DATABASE_URL must be a PostgreSQL connection URL',
     }),
+  SENTRY_DSN: z.string().url().optional(),
 }).passthrough();
 
 @Module({
@@ -51,6 +54,7 @@ const environmentSchema = z.object({
       isGlobal: true,
       validate: (config) => environmentSchema.parse(config),
     }),
+    SentryModule.forRoot(),
     DatabaseModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 20 }]),
     JwtModule.register({ global: true }),
@@ -63,9 +67,9 @@ const environmentSchema = z.object({
     UsageModule,
     TtsModule,
     HistoryModule,
-    ProjectsModule,
+    BillingModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, HealthController],
   providers: [
     AppService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },

@@ -6,7 +6,7 @@ import { dirname, join, resolve, sep } from 'path';
 
 /**
  * Stores generated audio on the local disk (AUDIO_STORAGE_DIR, default
- * ./storage/audio). Files are saved as <userId>/<generationId>.wav and the
+ * ./storage/audio). Files are saved as <userId>/<generationId>.<format> and the
  * database keeps only that relative path.
  *
  * Local disk is fine for development. On hosts with an ephemeral disk

@@ -1,14 +1,8 @@
-/**
- * Demo content for the dashboard UI.
- *
- * Replace these static records with API responses when backend endpoints are
- * ready. Keeping presentation data outside Svelte components makes it easier
- * to add pagination, loading states and server-backed data later.
- */
+/** Static presentation defaults for onboarding and voice previews. */
 
 export const currentUser = { name: 'Sahadat', workspace: 'Personal workspace' } as const;
 
-export type VoiceLang = 'bn-BD' | 'en-US';
+export type VoiceLang = 'bn-BD' | 'en-US' | 'en-GB';
 
 export type Voice = {
 	name: string;
@@ -48,45 +42,3 @@ export const trendingVoices = voices.filter((voice) => voice.uses);
 export function voiceByName(name: string): Voice {
 	return voices.find((voice) => voice.name === name) ?? voices[0];
 }
-
-
-export const activities = [
-	{ title: 'বাংলা ভয়েস টেস্ট', age: '2 minutes ago', text: 'আজকের দিনটি সুন্দর হোক।', lang: 'bn-BD', voice: 'Ayesha' },
-	{ title: 'Product Demo Voice', age: '1 hour ago', text: 'Meet the next generation of thoughtful audio experiences.', lang: 'en-US', voice: 'Adam' },
-	{ title: 'My Project', age: '2 hours ago', text: 'Your story, brought naturally to life.', lang: 'en-US', voice: 'Sofia' },
-	{ title: 'Welcome message', age: 'Yesterday', text: 'Thank you for choosing Dohnilabs.', lang: 'en-US', voice: 'Emily' },
-	{ title: 'শুভ সকাল', age: '2 days ago', text: 'শুভ সকাল! আজ আপনার দিনটি ভালো কাটুক।', lang: 'bn-BD', voice: 'Rahim' }
-] as const;
-
-export const projects = [
-	{ title: 'বাংলা ভয়েস টেস্ট', description: 'Bangla · Ayesha', updated: 'Edited 2 minutes ago', duration: '0:18', tone: 'tone-1', lang: 'bn-BD', voice: 'Ayesha', text: 'আজকের দিনটি সুন্দর হোক।' },
-	{ title: 'Product Demo Voice', description: 'English · Adam', updated: 'Edited 1 hour ago', duration: '0:42', tone: 'tone-2', lang: 'en-US', voice: 'Adam', text: 'Meet the next generation of thoughtful audio experiences.' },
-	{ title: 'My Project', description: 'English · Sofia', updated: 'Edited 2 hours ago', duration: '1:06', tone: 'tone-4', lang: 'en-US', voice: 'Sofia', text: 'Your story, brought naturally to life.' }
-] as const;
-
-export const models = [
-	{
-		id: 'v3',
-		name: 'Dohnilabs v3 (Multilingual)',
-		version: 'v3',
-		isNew: true,
-		text: 'Our most expressive model yet. Better emotion, higher quality, and support for multiple languages.',
-		tags: ['Multilingual', 'Higher Quality', 'More Expressive']
-	},
-	{
-		id: 'flash',
-		name: 'Dohnilabs Flash',
-		version: 'Fl',
-		isNew: false,
-		text: 'Low-latency model for quick previews and interactive experiences.',
-		tags: ['Fast', 'Multilingual']
-	},
-	{
-		id: 'bangla',
-		name: 'Dohnilabs Bangla Natural',
-		version: 'বা',
-		isNew: false,
-		text: 'Tuned for natural Bangla pronunciation and rhythm.',
-		tags: ['Bangla', 'Natural']
-	}
-] as const;

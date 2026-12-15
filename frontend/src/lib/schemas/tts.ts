@@ -72,7 +72,6 @@ export const ttsGenerationSchema = s.object({
 			message: s.string({ min: 1 })
 		})
 		.optional(),
-	projectId: s.string().optional(),
 	createdAt: s.string({ isoDate: true }),
 	updatedAt: s.string({ isoDate: true }),
 	completedAt: s.string({ isoDate: true }).optional()

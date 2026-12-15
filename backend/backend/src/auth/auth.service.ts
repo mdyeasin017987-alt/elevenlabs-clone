@@ -40,7 +40,7 @@ export class AuthService {
 
     const user = await this.usersService.create({
       email: dto.email,
-      name: dto.name,
+      name: dto.fullName,
       passwordHash,
       verificationToken,
       verificationTokenExpiresAt,
@@ -49,8 +49,9 @@ export class AuthService {
     await this.emailService.sendVerificationEmail(user.email, verificationToken);
 
     return {
-      message:
-        'Registration Successful. Please check your email to verify your account',
+      user: null,
+      requiresEmailVerification: true,
+      message: 'Registration successful. Please check your email to verify your account.',
     };
   }
 
@@ -81,14 +82,7 @@ export class AuthService {
     this.setRefreshTokenCookie(res, tokens.refreshToken);
 
     return {
-      message: 'Email verified successfully. you are now logged in',
-      accessToken: tokens.accessToken,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-      },
+      message: 'Email verified successfully. You can now refresh your session and continue.',
     };
   }
 
@@ -133,7 +127,7 @@ export class AuthService {
 
     if (!user.isVerified) {
       throw new UnauthorizedException(
-        'Please verify your email before logging in`',
+        'Please verify your email before logging in',
       );
     }
 
@@ -143,12 +137,7 @@ export class AuthService {
 
     return {
       accessToken: tokens.accessToken,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-      },
+      user: this.toPublicUser(user),
     };
   }
 
@@ -187,6 +176,7 @@ export class AuthService {
 
     return {
       accessToken: tokens.accessToken,
+      user: this.toPublicUser(user),
     };
   }
 
@@ -194,8 +184,12 @@ export class AuthService {
     await this.usersService.update(userId, { refreshTokenHash: null });
 
     res.clearCookie('refresh_token', {
-          path: '/api/v1/auth',
-});
+      httpOnly: true,
+      secure: this.configService.get<string>('NODE_ENV') === 'production',
+      sameSite: 'lax',
+      path: '/api/v1/auth',
+    });
+    return { message: 'Logged out successfully.' };
   }
 
   async forgotPassword(email: string) {
@@ -247,6 +241,19 @@ export class AuthService {
 
     return {
       message: 'Password reset successful. You can now log in.',
+    };
+  }
+
+  toPublicUser(user: User) {
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.name ?? user.email.split('@')[0],
+      workspaceName: user.workspaceName ?? `${(user.name ?? 'My').split(/\s+/)[0]}'s workspace`,
+      emailVerified: user.isVerified,
+      onboardingCompleted: Boolean(user.preferences?.onboardingCompleted),
+      role: user.role,
+      createdAt: user.createdAt.toISOString(),
     };
   }
 

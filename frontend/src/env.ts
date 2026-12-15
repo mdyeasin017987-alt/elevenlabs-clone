@@ -77,5 +77,17 @@ export const variables = defineEnvVars({
 		static: false,
 		description: 'API execution mode: live (real NestJS backend) or mock (explicit local demo mode).',
 		schema: validateApiMode
+	},
+	PUBLIC_SENTRY_DSN: {
+		public: true,
+		static: false,
+		description: 'Sentry DSN for browser and SvelteKit server-side error reporting.',
+		schema: trimOptional
+	},
+	PUBLIC_SENTRY_RELEASE: {
+		public: true,
+		static: false,
+		description: 'Optional Sentry release identifier exposed to browser events.',
+		schema: trimOptional
 	}
 });

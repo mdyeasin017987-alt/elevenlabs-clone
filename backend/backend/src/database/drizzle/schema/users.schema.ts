@@ -6,6 +6,7 @@ import {
   varchar,
   timestamp,
   text,
+  jsonb,
 } from 'drizzle-orm/pg-core';
 
 export const userRoleEnum = pgEnum('user_role', ['user', 'admin']);
@@ -22,6 +23,8 @@ export const users = pgTable('users', {
   name: varchar('name', {
     length: 255,
   }),
+  workspaceName: varchar('workspace_name', { length: 120 }),
+  preferences: jsonb('preferences').$type<Record<string, unknown>>().notNull().default({}),
 
   passwordHash: text('password_hash'),
   googleId: varchar('google_id', {length: 255,}).unique(),

@@ -7,14 +7,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { projects, ttsGenerations } from '../db/schema.js';
+import { ttsGenerations, usageLedger } from '../db/schema.js';
 import type { TtsGeneration, User } from '../db/schema.js';
 import { ModelsService } from '../models/models.service.js';
 import { VoicesService } from '../voices/voices.service.js';
 import { UsageService } from '../usage/usage.service.js';
 import { Maya3Service } from './maya3.service.js';
+import { FishAudioService } from './providers/fish-audio.service.js';
 import { AudioStorageService } from './audio-storage.service.js';
 import { getWavDurationSeconds } from './wav.util.js';
 import type { CreateTtsGenerationDto } from './dto/create-tts-generation.dto.js';
@@ -30,6 +31,7 @@ export class TtsService {
     private voicesService: VoicesService,
     private usageService: UsageService,
     private maya3Service: Maya3Service,
+    private fishAudioService: FishAudioService,
     private audioStorage: AudioStorageService,
   ) {}
 
@@ -82,47 +84,59 @@ export class TtsService {
       );
     }
 
-    if (dto.projectId) {
-      const project = await this.database.db.query.projects.findFirst({
-        where: and(
-          eq(projects.id, dto.projectId),
-          eq(projects.userId, user.id),
-        ),
-      });
+    // Serialize each user's reservation check + pending-row insert. This prevents
+    // two concurrent requests from both spending the same remaining credits.
+    const reservation = await this.database.db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`);
 
-      if (!project) throw new NotFoundException('Project not found');
-    }
+      // Recheck the idempotency key while holding the per-user lock. The
+      // earlier lookup is only a fast path; concurrent retries can pass it.
+      if (dto.idempotencyKey) {
+        const [existing] = await tx
+          .select()
+          .from(ttsGenerations)
+          .where(
+            and(
+              eq(ttsGenerations.userId, user.id),
+              eq(ttsGenerations.idempotencyKey, dto.idempotencyKey),
+            ),
+          )
+          .limit(1);
+        if (existing) return { generation: existing, created: false };
+      }
 
-    // 1 credit = 1 character. 402 is what the frontend maps to INSUFFICIENT_CREDITS.
-    const usage = await this.usageService.getSummary(user.id);
+      const usage = await this.usageService.getSummary(user.id);
 
-    if (usage.creditsRemaining < text.length) {
-      throw new HttpException(
-        `Insufficient credits: need ${text.length}, remaining ${usage.creditsRemaining}`,
-        HttpStatus.PAYMENT_REQUIRED,
-      );
-    }
+      if (usage.creditsRemaining < text.length) {
+        throw new HttpException(
+          `Insufficient credits: need ${text.length}, remaining ${usage.creditsRemaining}`,
+          HttpStatus.PAYMENT_REQUIRED,
+        );
+      }
 
-    const [generation] = await this.database.db
-      .insert(ttsGenerations)
-      .values({
-        userId: user.id,
-        projectId: dto.projectId ?? null,
-        title: dto.title ?? null,
-        text,
-        voiceId: voice.id,
-        voiceName: voice.name,
-        modelId: model.id,
-        modelName: model.name,
-        languageCode: dto.languageCode,
-        outputFormat: dto.outputFormat,
-        status: 'processing',
-        settings: dto.settings ?? null,
-        idempotencyKey: dto.idempotencyKey ?? null,
-      })
-      .returning();
+      const [created] = await tx
+        .insert(ttsGenerations)
+        .values({
+          userId: user.id,
+          title: dto.title ?? null,
+          text,
+          voiceId: voice.id,
+          voiceName: voice.name,
+          modelId: model.id,
+          modelName: model.name,
+          languageCode: dto.languageCode,
+          outputFormat: dto.outputFormat,
+          status: 'processing',
+          settings: dto.settings ?? null,
+          idempotencyKey: dto.idempotencyKey ?? null,
+        })
+        .returning();
+      return { generation: created, created: true };
+    });
 
-    const finished = await this.runGeneration(generation, voice.id);
+    if (!reservation.created) return this.toResponse(reservation.generation);
+
+    const finished = await this.runGeneration(reservation.generation, voice.id);
 
     return this.toResponse(finished);
   }
@@ -141,7 +155,7 @@ export class TtsService {
     return this.buildAudioAsset(generation);
   }
 
-  /** Streams the stored WAV file (the URL given in `audio.url`). */
+  /** Streams the generated audio file (the URL given in `audio.url`). */
   async openAudioFile(userId: string, id: string) {
     const generation = await this.findOwned(userId, id);
 
@@ -157,7 +171,7 @@ export class TtsService {
       return {
         stream,
         size,
-        mimeType: 'audio/wav',
+        mimeType: this.mimeTypeFor(generation.outputFormat),
         filename: this.filenameFor(generation),
       };
     } catch {
@@ -186,53 +200,77 @@ export class TtsService {
 
   // -------------------------------------------------------------------------
 
-  /** Calls Maya3, stores the audio, charges credits. Never throws: failures
+  /** Calls the selected provider, stores the audio, charges credits. Never throws: failures
    *  are saved on the row so the user can see them in their history. */
   private async runGeneration(generation: TtsGeneration, voiceId: string) {
     try {
-      const audio = await this.maya3Service.synthesize({
-        text: generation.text,
-        language: generation.languageCode.split('-')[0].toLowerCase(),
-        voice: this.voicesService.getEngineVoice(voiceId),
-      });
+      const language = generation.languageCode.split('-')[0].toLowerCase();
+      const audio =
+        generation.modelId === 'fish-s3-pro'
+          ? await this.fishAudioService.synthesize({
+              text: generation.text,
+              language,
+              voiceId,
+              format: generation.outputFormat as 'mp3' | 'wav' | 'pcm',
+            })
+          : await this.maya3Service.synthesize({
+              text: generation.text,
+              language,
+              voice: this.voicesService.getEngineVoice(voiceId),
+            });
 
+      const extension = generation.outputFormat === 'pcm' ? 'pcm' : generation.outputFormat;
       const audioPath = await this.audioStorage.save(
         generation.userId,
         generation.id,
         audio,
+        extension,
       );
 
-      const [done] = await this.database.db
-        .update(ttsGenerations)
-        .set({
-          status: 'completed',
-          audioPath,
-          durationSeconds: getWavDurationSeconds(audio),
-          fileSizeBytes: audio.length,
-          creditsCharged: generation.text.length,
-          completedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(ttsGenerations.id, generation.id),
-            eq(ttsGenerations.status, 'processing'),
-          ),
-        )
-        .returning();
+      const done = await this.database.db.transaction(async (tx) => {
+        const [completed] = await tx
+          .update(ttsGenerations)
+          .set({
+            status: 'completed',
+            audioPath,
+            durationSeconds:
+              generation.outputFormat === 'wav'
+                ? getWavDurationSeconds(audio)
+                : null,
+            fileSizeBytes: audio.length,
+            creditsCharged: generation.text.length,
+            completedAt: new Date(),
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(ttsGenerations.id, generation.id),
+              eq(ttsGenerations.status, 'processing'),
+            ),
+          )
+          .returning();
+
+        if (!completed) return null;
+
+        // Completion and charge commit together: no uncharged completed audio
+        // and no charge for a cancelled/failed generation.
+        await tx.insert(usageLedger).values({
+          userId: generation.userId,
+          generationId: generation.id,
+          type: 'tts_generation',
+          status: 'settled',
+          creditsDelta: -generation.text.length,
+          characters: generation.text.length,
+          description: `Generated "${generation.title ?? this.previewOf(generation.text)}" with ${generation.voiceName}`,
+        });
+        return completed;
+      });
 
       if (!done) {
         // The user cancelled while the engine was working: drop the audio, charge nothing.
         await this.audioStorage.remove(audioPath);
         return this.findOwned(generation.userId, generation.id);
       }
-
-      await this.usageService.recordGeneration(
-        generation.userId,
-        generation.id,
-        generation.text.length,
-        `Generated "${generation.title ?? this.previewOf(generation.text)}" with ${generation.voiceName}`,
-      );
 
       return done;
     } catch (error) {
@@ -304,7 +342,6 @@ export class TtsService {
               message: row.errorMessage ?? 'Generation failed',
             }
           : undefined,
-      projectId: row.projectId ?? undefined,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       completedAt: row.completedAt?.toISOString(),
@@ -314,7 +351,7 @@ export class TtsService {
   private buildAudioAsset(row: TtsGeneration) {
     return {
       url: this.audioUrl(row.id),
-      mimeType: 'audio/wav',
+      mimeType: this.mimeTypeFor(row.outputFormat),
       durationSeconds: row.durationSeconds ?? 0,
       fileSizeBytes: row.fileSizeBytes ?? undefined,
       filename: this.filenameFor(row),
@@ -325,14 +362,20 @@ export class TtsService {
   audioUrl(id: string): string {
     const base =
       this.configService.get<string>('API_PUBLIC_URL') ??
-      this.configService.get<string>('APP_URL') ??
       `http://localhost:${this.configService.get('PORT') ?? 3000}`;
 
-    return `${base.replace(/\/+$/, '')}/api/tts/generations/${id}/file`;
+    return `${base.replace(/\/+$/, '')}/api/v1/tts/generations/${id}/file`;
+  }
+
+  private mimeTypeFor(format: string): string {
+    if (format === 'mp3') return 'audio/mpeg';
+    if (format === 'pcm') return 'audio/L16';
+    if (format === 'ogg') return 'audio/ogg';
+    return 'audio/wav';
   }
 
   private filenameFor(row: TtsGeneration): string {
-    return `speech-${row.id.slice(0, 8)}.wav`;
+    return `speech-${row.id.slice(0, 8)}.${row.outputFormat === 'pcm' ? 'pcm' : row.outputFormat}`;
   }
 
   private previewOf(text: string): string {

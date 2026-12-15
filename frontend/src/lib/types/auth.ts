@@ -2,10 +2,10 @@ export interface AuthUser {
 	readonly id: string;
 	readonly email: string;
 	readonly fullName: string;
-	readonly workspaceName: string;
+	readonly workspaceName?: string;
 	readonly avatarUrl?: string;
 	readonly emailVerified: boolean;
-	readonly onboardingCompleted: boolean;
+	readonly onboardingCompleted?: boolean;
 	readonly role?: string;
 	readonly createdAt: string;
 }
@@ -39,6 +39,7 @@ export interface ResendVerificationInput {
 }
 
 export interface AuthSessionResult {
+	readonly accessToken?: string;
 	readonly user: AuthUser | null;
 	readonly requiresEmailVerification?: boolean;
 	readonly message?: string;

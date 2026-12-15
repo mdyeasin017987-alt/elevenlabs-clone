@@ -110,8 +110,8 @@ export const PURPOSES = [
 		title: 'Audiobook',
 		subtitle: 'Create audiobooks',
 		icon: BookOpen,
-		href: '/projects',
-		cta: 'Start a Project'
+		href: '/studio',
+		cta: 'Create Audiobook Audio'
 	},
 	{
 		id: 'content',

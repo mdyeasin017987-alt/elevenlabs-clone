@@ -4,7 +4,6 @@ import {
   IsObject,
   IsOptional,
   IsString,
-  IsUUID,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -41,11 +40,6 @@ export class CreateTtsGenerationDto {
   @IsOptional()
   @IsObject()
   settings?: Record<string, unknown>;
-
-  @ApiPropertyOptional({ description: 'Attach the audio to a project' })
-  @IsOptional()
-  @IsUUID()
-  projectId?: string;
 
   @ApiPropertyOptional({ example: 'Intro line' })
   @IsOptional()

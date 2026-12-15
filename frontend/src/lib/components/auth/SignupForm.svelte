@@ -1,33 +1,47 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { register } from '#lib/api/auth';
 	import { Button, Input } from '#lib/components/ui';
 	import * as Field from '#lib/components/ui/field';
 	import { prefillOnboardingName } from '#lib/onboarding.svelte';
 	import { getApiConfig } from '#lib/api/config';
 
 	let fullName = $state('');
+	let email = $state('');
 	let password = $state('');
 	let confirm = $state('');
 	let submitted = $state(false);
+	let loading = $state(false);
 	let errorMessage = $state('');
+	let successMessage = $state('');
 
 	const tooShort = $derived(password.length > 0 && password.length < 8);
 	const mismatch = $derived(confirm.length > 0 && password !== confirm);
 
-	// Demo only: there is no auth backend yet, so a valid form routes to onboarding.
-	function submit(event: SubmitEvent) {
+	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		submitted = true;
 		errorMessage = '';
+		successMessage = '';
 		if (password.length < 8 || password !== confirm) return;
-		if (!getApiConfig().isMockMode) {
-			errorMessage = 'Account creation is unavailable until a backend session service is configured.';
+
+		if (getApiConfig().isMockMode) {
+			prefillOnboardingName(fullName);
+			await goto('/onboarding');
 			return;
 		}
-		prefillOnboardingName(fullName);
-		goto('/onboarding');
+
+		loading = true;
+		const result = await register({ fullName: fullName.trim(), email: email.trim(), password });
+		loading = false;
+		if (!result.ok) {
+			errorMessage = result.error.message;
+			return;
+		}
+		successMessage = result.data.message ?? 'Account created. Check your email to verify your address.';
 	}
 </script>
+
 
 <form onsubmit={submit}>
 	<Field.Group>
@@ -38,13 +52,16 @@
 		{#if errorMessage}
 			<p role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{errorMessage}</p>
 		{/if}
+		{#if successMessage}
+			<p role="status" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm">{successMessage}</p>
+		{/if}
 		<Field.Field>
 			<Field.Label for="signup-name">Full name</Field.Label>
-			<Input id="signup-name" name="name" type="text" required autocomplete="name" placeholder="Your name" bind:value={fullName} />
+			<Input id="signup-name" name="fullName" type="text" required autocomplete="name" placeholder="Your name" bind:value={fullName} />
 		</Field.Field>
 		<Field.Field>
 			<Field.Label for="signup-email">Email</Field.Label>
-			<Input id="signup-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" />
+			<Input id="signup-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" bind:value={email} />
 		</Field.Field>
 		<Field.Field>
 			<Field.Label for="signup-password">Password</Field.Label>
@@ -91,11 +108,8 @@
   Continue with Google
 </a>
 		<Field.Field>
-			<Button type="submit" class="w-full">Create account</Button>
+			<Button type="submit" class="w-full" disabled={loading || Boolean(successMessage)}>{loading ? 'Creating account...' : 'Create account'}</Button>
 		</Field.Field>
-		{#if submitted && !getApiConfig().isMockMode}
-			<p class="text-sm text-red-500">{errorMessage}</p>
-		{/if}
 		<p class="text-center text-sm text-muted-foreground">
 			Already have an account?
 			<a href="/sign-in" class="font-semibold text-foreground underline-offset-4 hover:underline">Sign in</a>

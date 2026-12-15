@@ -67,7 +67,7 @@ async googleCallback(
     return this.authService.register(dto);
   }
 
-  // GET /api/auth/verify-email?token=...
+  // GET /api/v1/auth/verify-email?token=...
   @Public()
   @Get('verify-email')
   @ApiOperation({ summary: 'Verify email address and auto-login' })
@@ -133,11 +133,7 @@ async googleCallback(
   @ApiOperation({ summary: 'Get current authenticated user' })
   me(@CurrentUser() user: User) {
     return {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      isVerified: user.isVerified,
+      user: this.authService.toPublicUser(user),
     };
   }
 

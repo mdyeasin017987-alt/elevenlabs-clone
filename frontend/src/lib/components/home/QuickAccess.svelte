@@ -6,7 +6,7 @@
 		{ title: 'Text to Speech', text: 'Turn text into speech', href: '/studio', icon: AudioLines, tone: 'bg-tone-1/10 text-tone-1' },
 		{ title: 'Voice Cloning', text: 'Clone your voice', href: '/cloning', icon: Mic, tone: 'bg-tone-2/10 text-tone-2' },
 		{ title: 'Voice Library', text: 'Explore your voices', href: '/voices', icon: Library, tone: 'bg-tone-3/10 text-tone-3' },
-		{ title: 'My Projects', text: 'Manage your projects', href: '/projects', icon: FolderOpen, tone: 'bg-tone-4/10 text-tone-4' }
+		{ title: 'History', text: 'View generated audio', href: '/history', icon: FolderOpen, tone: 'bg-tone-4/10 text-tone-4' }
 	];
 </script>
 

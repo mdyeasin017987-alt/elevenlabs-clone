@@ -20,7 +20,7 @@ import type { User } from '../db/schema.js';
 export class HistoryController {
   constructor(private historyService: HistoryService) {}
 
-  // GET /api/history?q=&voiceId=&projectId=&status=&from=&to=&page=&limit=&sort=
+  // GET /api/history?q=&voiceId=&status=&from=&to=&page=&limit=&sort=
   @Get()
   @ApiOperation({ summary: 'List my generated audio' })
   list(@CurrentUser() user: User, @Query() query: ListHistoryQueryDto) {

@@ -12,8 +12,16 @@ export class AdminController {
 
   @Get('users')
   @ApiOperation({ summary: 'List all users - admin only' })
-  findAll() {
-    return this.usersService.findAll();
+  async findAll() {
+    const users = await this.usersService.findAll();
+    return users.map((user) => ({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      isVerified: user.isVerified,
+      createdAt: user.createdAt.toISOString(),
+    }));
   }
 
   @Delete('users/:id')

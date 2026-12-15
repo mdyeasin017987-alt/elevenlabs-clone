@@ -1,7 +1,6 @@
 import type { AuthUser, LoginInput, RegisterInput } from '#lib/types/auth';
 import type { ApiErrorEnvelope, ApiSuccessEnvelope, PaginationMeta } from '#lib/types/api';
 import type { HistoryItem } from '#lib/types/history';
-import type { CreateProjectInput, Project, UpdateProjectInput } from '#lib/types/project';
 import type { CreateTtsGenerationInput, TtsGeneration } from '#lib/types/tts';
 import type { UsageLedgerEntry, UsageSummary } from '#lib/types/usage';
 import type { UpdatePreferencesInput, UpdateProfileInput, UserPreferences } from '#lib/types/user';
@@ -20,7 +19,6 @@ import {
 	createInitialMockClones,
 	createInitialMockHistory,
 	createInitialMockPreferences,
-	createInitialMockProjects,
 	createInitialMockUsage,
 	createInitialMockUsageLedger,
 	createInitialMockUser
@@ -35,11 +33,13 @@ interface MockAccountRecord {
 	preferences: UserPreferences;
 }
 
-interface MockGenerationInternal extends TtsGeneration {
+type Mutable<T> = { -readonly [Key in keyof T]: T[Key] };
+
+interface MockGenerationInternal extends Mutable<TtsGeneration> {
 	pollCount: number;
 }
 
-interface MockCloneInternal extends VoiceClone {
+interface MockCloneInternal extends Mutable<VoiceClone> {
 	pollCount: number;
 }
 
@@ -48,7 +48,6 @@ interface MockDatabase {
 	accounts: Record<string, MockAccountRecord>;
 	usage: UsageSummary;
 	usageLedger: UsageLedgerEntry[];
-	projects: Project[];
 	history: HistoryItem[];
 	generations: Record<string, MockGenerationInternal>;
 	idempotencyMap: Record<string, string>;
@@ -70,7 +69,6 @@ function createSeedDatabase(): MockDatabase {
 		},
 		usage: createInitialMockUsage(),
 		usageLedger: createInitialMockUsageLedger(),
-		projects: createInitialMockProjects(),
 		history: createInitialMockHistory(),
 		generations: {},
 		idempotencyMap: {},
@@ -778,7 +776,6 @@ export async function handleMockRequest(ctx: MockRequestContext): Promise<MockRe
 			outputFormat: payload.outputFormat || model.defaultOutputFormat,
 			status: 'queued',
 			estimatedDurationSeconds: durationSeconds,
-			projectId: payload.projectId || undefined,
 			createdAt: now,
 			updatedAt: now,
 			pollCount: 0
@@ -883,14 +880,6 @@ export async function handleMockRequest(ctx: MockRequestContext): Promise<MockRe
 					generationId: gen.id,
 					createdAt: now
 				});
-				const linkedProject = gen.projectId
-					? db.projects.find((p) => p.id === gen.projectId)
-					: undefined;
-				if (linkedProject) {
-					linkedProject.generationCount += 1;
-					linkedProject.totalDurationSeconds += durationSeconds;
-					linkedProject.updatedAt = now;
-				}
 				db.history.unshift({
 					id: `hist_${gen.id}`,
 					generationId: gen.id,
@@ -907,8 +896,6 @@ export async function handleMockRequest(ctx: MockRequestContext): Promise<MockRe
 					durationSeconds,
 					audioUrl: wav,
 					canDownload: true,
-					projectId: linkedProject?.id,
-					projectTitle: linkedProject?.title,
 					creditsCharged: charCost,
 					createdAt: now
 				});
@@ -919,133 +906,10 @@ export async function handleMockRequest(ctx: MockRequestContext): Promise<MockRe
 		return mockOk(200, dto);
 	}
 
-	// ---- PROJECTS ----
-	if (method === 'GET' && path === '/projects') {
-		const q = (qs.get('q') ?? '').trim().toLowerCase();
-		const sort = qs.get('sort') ?? 'updated_desc';
-		const page = Number(qs.get('page') ?? '1');
-		const limit = Number(qs.get('limit') ?? '12');
-
-		let items = db.projects.filter((p) => {
-			if (!q) return true;
-			return `${p.title} ${p.description} ${p.defaultVoiceName ?? ''}`.toLowerCase().includes(q);
-		});
-
-		items = [...items].sort((a, b) => {
-			if (sort === 'title_asc') return a.title.localeCompare(b.title);
-			if (sort === 'updated_asc') return Date.parse(a.updatedAt) - Date.parse(b.updatedAt);
-			return Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
-		});
-
-		return mockPaginated(items, page, limit);
-	}
-
-	if (method === 'POST' && path === '/projects') {
-		const payload = parseJsonBody<CreateProjectInput>(ctx.body);
-		const title = payload?.title?.trim() ?? '';
-		if (!title) {
-			return mockErr(400, 'VALIDATION_ERROR', 'Project title is required.', [
-				{ field: 'title', message: 'Project title is required.' }
-			]);
-		}
-		if (db.projects.some((p) => p.title.toLowerCase() === title.toLowerCase())) {
-			return mockErr(409, 'CONFLICT', 'A project with this title already exists.', [
-				{ field: 'title', message: 'Choose a unique project title.' }
-			]);
-		}
-		const voice = payload?.defaultVoiceId
-			? allVoices(db).find((v) => v.id === payload.defaultVoiceId)
-			: undefined;
-		const now = new Date().toISOString();
-		const created: Project = {
-			id: `proj_${Date.now().toString(36)}`,
-			title,
-			description: payload?.description?.trim() ?? '',
-			defaultVoiceId: voice?.id,
-			defaultVoiceName: voice?.name,
-			defaultLanguageCode: payload?.defaultLanguageCode ?? voice?.primaryLanguage,
-			tone: payload?.tone ?? 'tone-1',
-			generationCount: 0,
-			totalDurationSeconds: 0,
-			createdAt: now,
-			updatedAt: now
-		};
-		db.projects.unshift(created);
-		saveDb(db);
-		return mockOk(201, created);
-	}
-
-	const projectGensMatch = path.match(/^\/projects\/([^/]+)\/generations$/);
-	if (method === 'GET' && projectGensMatch) {
-		const projectId = decodeURIComponent(projectGensMatch[1]);
-		if (!db.projects.some((p) => p.id === projectId)) {
-			return mockErr(404, 'NOT_FOUND', 'Project not found.');
-		}
-		const page = Number(qs.get('page') ?? '1');
-		const limit = Number(qs.get('limit') ?? '20');
-		const items = db.history.filter((h) => h.projectId === projectId);
-		return mockPaginated(items, page, limit);
-	}
-
-	const projectMatch = path.match(/^\/projects\/([^/]+)$/);
-	if (projectMatch) {
-		const projectId = decodeURIComponent(projectMatch[1]);
-		const idx = db.projects.findIndex((p) => p.id === projectId);
-		if (idx === -1) return mockErr(404, 'NOT_FOUND', 'Project not found.');
-
-		if (method === 'GET') {
-			return mockOk(200, db.projects[idx]);
-		}
-		if (method === 'PATCH') {
-			const payload = parseJsonBody<UpdateProjectInput>(ctx.body);
-			if (!payload) return mockErr(400, 'VALIDATION_ERROR', 'Invalid update payload.');
-			const nextTitle = payload.title?.trim();
-			if (payload.title !== undefined && !nextTitle) {
-				return mockErr(400, 'VALIDATION_ERROR', 'Project title cannot be empty.', [
-					{ field: 'title', message: 'Project title is required.' }
-				]);
-			}
-			if (
-				nextTitle &&
-				db.projects.some(
-					(p, i) => i !== idx && p.title.toLowerCase() === nextTitle.toLowerCase()
-				)
-			) {
-				return mockErr(409, 'CONFLICT', 'A project with this title already exists.', [
-					{ field: 'title', message: 'Choose a unique project title.' }
-				]);
-			}
-			const updated: Project = {
-				...db.projects[idx],
-				title: nextTitle ?? db.projects[idx].title,
-				description:
-					payload.description !== undefined
-						? payload.description.trim()
-						: db.projects[idx].description,
-				tone: payload.tone ?? db.projects[idx].tone,
-				updatedAt: new Date().toISOString()
-			};
-			db.projects[idx] = updated;
-			saveDb(db);
-			return mockOk(200, updated);
-		}
-		if (method === 'DELETE') {
-			db.projects.splice(idx, 1);
-			db.history = db.history.map((item) =>
-				item.projectId === projectId
-					? { ...item, projectId: undefined, projectTitle: undefined }
-					: item
-			);
-			saveDb(db);
-			return mockOk(200, { message: 'Project deleted.' });
-		}
-	}
-
 	// ---- HISTORY ----
 	if (method === 'GET' && path === '/history') {
 		const q = (qs.get('q') ?? '').trim().toLowerCase();
 		const voiceId = qs.get('voiceId') ?? '';
-		const projectId = qs.get('projectId') ?? '';
 		const status = qs.get('status') ?? '';
 		const from = qs.get('from') ?? '';
 		const to = qs.get('to') ?? '';
@@ -1055,7 +919,6 @@ export async function handleMockRequest(ctx: MockRequestContext): Promise<MockRe
 
 		let items = db.history.filter((item) => {
 			if (voiceId && item.voiceId !== voiceId) return false;
-			if (projectId && item.projectId !== projectId) return false;
 			if (status && status !== 'all' && item.status !== status) return false;
 			if (from) {
 				const fromMs = Date.parse(from);

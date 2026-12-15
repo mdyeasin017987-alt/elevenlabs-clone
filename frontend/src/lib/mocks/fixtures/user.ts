@@ -1,7 +1,6 @@
 import type { AuthUser } from '#lib/types/auth';
 import type { BillingPlan, BillingSubscription } from '#lib/types/billing';
 import type { HistoryItem } from '#lib/types/history';
-import type { Project } from '#lib/types/project';
 import type { UsageLedgerEntry, UsageSummary } from '#lib/types/usage';
 import type { UserPreferences } from '#lib/types/user';
 import type { VoiceClone } from '#lib/types/voice';
@@ -49,48 +48,6 @@ export const createInitialMockUsage = (): UsageSummary => ({
 	resetTimezone: 'UTC'
 });
 
-export const createInitialMockProjects = (): Project[] => [
-	{
-		id: 'proj_01',
-		title: 'বাংলা ভয়েস টেস্ট',
-		description: 'Bangla narration clips for introductory onboarding episodes.',
-		defaultVoiceId: 'voice-ayesha',
-		defaultVoiceName: 'Ayesha',
-		defaultLanguageCode: 'bn-BD',
-		tone: 'tone-1',
-		generationCount: 2,
-		totalDurationSeconds: 18,
-		createdAt: '2026-12-03T10:15:00.000Z',
-		updatedAt: '2026-12-05T08:40:00.000Z'
-	},
-	{
-		id: 'proj_02',
-		title: 'Product Launch Voiceover',
-		description: 'English commercial scripts for product feature walkthroughs.',
-		defaultVoiceId: 'voice-adam',
-		defaultVoiceName: 'Adam',
-		defaultLanguageCode: 'en-US',
-		tone: 'tone-2',
-		generationCount: 1,
-		totalDurationSeconds: 42,
-		createdAt: '2026-12-01T14:00:00.000Z',
-		updatedAt: '2026-12-05T07:30:00.000Z'
-	},
-	{
-		id: 'proj_03',
-		title: 'Podcast Intro Series',
-		description: 'Bilingual intro stingers and sponsor reads.',
-		defaultVoiceId: 'voice-sofia',
-		defaultVoiceName: 'Sofia',
-		defaultLanguageCode: 'en-US',
-		tone: 'tone-4',
-		generationCount: 2,
-		totalDurationSeconds: 66,
-		createdAt: '2026-11-28T09:20:00.000Z',
-		updatedAt: '2026-12-04T19:10:00.000Z'
-	}
-];
-
 export const createInitialMockHistory = (): HistoryItem[] => {
 	const wav = createMockToneWavDataUri(2, 340);
 	return [
@@ -110,8 +67,6 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			durationSeconds: 2,
 			audioUrl: wav,
 			canDownload: true,
-			projectId: 'proj_01',
-			projectTitle: 'বাংলা ভয়েস টেস্ট',
 			creditsCharged: 52,
 			createdAt: '2026-12-05T08:52:00.000Z'
 		},
@@ -131,8 +86,6 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			durationSeconds: 3,
 			audioUrl: wav,
 			canDownload: true,
-			projectId: 'proj_02',
-			projectTitle: 'Product Launch Voiceover',
 			creditsCharged: 78,
 			createdAt: '2026-12-05T07:45:00.000Z'
 		},
@@ -152,8 +105,6 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			durationSeconds: 2,
 			audioUrl: wav,
 			canDownload: true,
-			projectId: 'proj_03',
-			projectTitle: 'Podcast Intro Series',
 			creditsCharged: 56,
 			createdAt: '2026-12-04T19:00:00.000Z'
 		},
@@ -173,8 +124,6 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			durationSeconds: 2,
 			audioUrl: wav,
 			canDownload: true,
-			projectId: 'proj_01',
-			projectTitle: 'বাংলা ভয়েস টেস্ট',
 			creditsCharged: 38,
 			createdAt: '2026-12-03T09:15:00.000Z'
 		}

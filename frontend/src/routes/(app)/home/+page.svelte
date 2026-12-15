@@ -5,6 +5,7 @@
 	import NewModels from '#lib/components/home/NewModels.svelte';
 	import QuickAccess from '#lib/components/home/QuickAccess.svelte';
 	import TrendingVoices from '#lib/components/home/TrendingVoices.svelte';
+	import UsageCard from '#lib/components/studio/UsageCard.svelte';
 	import { Badge, Button } from '#lib/components/ui';
 	import { loadOnboarding, onboardingState, roleLabel } from '#lib/onboarding.svelte';
 
@@ -41,3 +42,4 @@
 <TrendingVoices />
 <QuickAccess />
 <NewModels />
+<UsageCard />

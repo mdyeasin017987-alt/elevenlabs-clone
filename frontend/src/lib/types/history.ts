@@ -19,8 +19,6 @@ export interface HistoryItem {
 	readonly durationSeconds?: number;
 	readonly audioUrl?: string;
 	readonly canDownload: boolean;
-	readonly projectId?: string;
-	readonly projectTitle?: string;
 	readonly creditsCharged?: number;
 	readonly createdAt: string;
 }
@@ -28,7 +26,6 @@ export interface HistoryItem {
 export interface HistoryListQuery extends PaginationQuery {
 	readonly q?: string;
 	readonly voiceId?: string;
-	readonly projectId?: string;
 	readonly status?: TtsGenerationStatus;
 	readonly from?: string;
 	readonly to?: string;

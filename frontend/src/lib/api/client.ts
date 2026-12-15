@@ -32,6 +32,7 @@ export interface RequestOptions<T> {
 	readonly fetchImpl?: typeof fetch;
 	readonly skipAuthHandler?: boolean;
 	readonly mockSessionHint?: boolean;
+	readonly responseType?: 'blob';
 }
 
 export interface ApiClientDependencies {
@@ -243,7 +244,9 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
 				const retryAfter = response.headers.get('retry-after');
 				let rawJson: unknown = null;
 
-				if (response.status !== 204) {
+				if (response.status !== 204 && options.responseType === 'blob' && response.ok) {
+					rawJson = await response.blob();
+				} else if (response.status !== 204) {
 					const rawText = await response.text();
 					if (rawText) {
 						if (contentType && !contentType.toLowerCase().includes('json')) {
@@ -315,6 +318,16 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
 		);
 	}
 
+	async function requestBlob(options: Omit<RequestOptions<Blob>, 'schema'>): Promise<Result<Blob>> {
+		return executeRaw(
+			{ ...options, responseType: 'blob' },
+			(status, rawJson, retryAfter) => {
+				if (status >= 200 && status < 300) return ok(rawJson as Blob);
+				return parseEnvelopeResponse<Blob>(status, rawJson, undefined, retryAfter);
+			}
+		);
+	}
+
 	async function requestPaginated<T>(
 		options: Omit<RequestOptions<T>, 'schema'> & { readonly itemSchema: Schema<T> }
 	): Promise<Result<PaginatedResult<T>>> {
@@ -349,6 +362,7 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
 
 	return {
 		request,
+		requestBlob,
 		requestPaginated,
 		setUnauthorizedHandler
 	};

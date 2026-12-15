@@ -1,1 +1,1 @@
-export * from '../database/drizzle/schema/index.js';
+export * from '../database/drizzle/schema/Index.js';

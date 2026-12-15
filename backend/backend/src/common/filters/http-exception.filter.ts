@@ -1,14 +1,16 @@
 import {
   ExceptionFilter,
   Catch,
-  ArgumentsHost,
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
+import type { ArgumentsHost } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { SentryExceptionCaptured } from '@sentry/nestjs';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
+  @SentryExceptionCaptured()
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -24,15 +26,33 @@ export class HttpExceptionFilter implements ExceptionFilter {
         ? exception.getResponse()
         : 'Internal Server Error';
 
-    const message =
+    const rawMessage =
       typeof exceptionResponse === 'string'
         ? exceptionResponse
-        : ((exceptionResponse as Record<string, unknown>).message ??
-          exceptionResponse);
+        : (exceptionResponse as Record<string, unknown>).message;
+
+    const message = Array.isArray(rawMessage)
+      ? rawMessage.join(', ')
+      : typeof rawMessage === 'string'
+        ? rawMessage
+        : 'Request failed';
+
+    const code =
+      status === 401 ? 'UNAUTHORIZED'
+      : status === 403 ? 'FORBIDDEN'
+      : status === 404 ? 'NOT_FOUND'
+      : status === 402 ? 'INSUFFICIENT_CREDITS'
+      : status === 400 ? 'VALIDATION_ERROR'
+      : status >= 500 ? 'INTERNAL_ERROR'
+      : 'REQUEST_ERROR';
 
     response.status(status).json({
-      statusCode: status,
-      message,
+      success: false,
+      error: {
+        code,
+        message,
+        requestId: request.headers['x-request-id']?.toString(),
+      },
       timestamp: new Date().toISOString(),
       path: request.url,
     });

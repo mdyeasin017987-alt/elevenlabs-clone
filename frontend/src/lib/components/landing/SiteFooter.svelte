@@ -8,7 +8,7 @@
 				{ label: 'Text to Speech', href: '/studio' },
 				{ label: 'Voice Cloning', href: '/cloning' },
 				{ label: 'Voice Library', href: '/voices' },
-				{ label: 'Projects', href: '/projects' }
+				{ label: 'History', href: '/history' }
 			]
 		}
 	];

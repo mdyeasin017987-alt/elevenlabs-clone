@@ -18,9 +18,23 @@ export async function createTtsGeneration(
 		body: input,
 		idempotencyKey: input.idempotencyKey,
 		schema: ttsGenerationSchema,
+		timeoutMs: ctx?.timeoutMs,
 		signal: ctx?.signal,
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
+	});
+}
+
+export async function getTtsGenerationFile(
+	generationId: string,
+	ctx?: CallContext
+): Promise<Result<Blob>> {
+	return apiClient.requestBlob({
+		method: 'GET',
+		path: `/tts/generations/${encodeURIComponent(generationId)}/file`,
+		timeoutMs: ctx?.timeoutMs,
+		signal: ctx?.signal,
+		fetchImpl: ctx?.fetchImpl
 	});
 }
 

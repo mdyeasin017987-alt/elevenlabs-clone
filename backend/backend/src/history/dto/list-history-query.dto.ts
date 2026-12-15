@@ -1,4 +1,4 @@
-import { IsDateString, IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsDateString, IsIn, IsOptional, IsString } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 
@@ -21,11 +21,6 @@ export class ListHistoryQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   voiceId?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsUUID()
-  projectId?: string;
 
   @ApiPropertyOptional({ enum: HISTORY_STATUS_FILTERS })
   @IsOptional()

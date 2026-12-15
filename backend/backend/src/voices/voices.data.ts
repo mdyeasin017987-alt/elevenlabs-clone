@@ -53,7 +53,7 @@ export const VOICES: VoiceCatalogEntry[] = [
     sampleText: 'আসুন, আপনার গল্পটা শুরু করা যাক। আজকের দিনটি নতুন সম্ভাবনার।',
     isPublic: true,
     isUserOwned: false,
-    supportedModelIds: ['maya3'],
+    supportedModelIds: ['maya3', 'fish-s3-pro'],
     usesLabel: '640K uses',
     demoPitch: 1.15,
     demoRate: 1
@@ -71,7 +71,7 @@ export const VOICES: VoiceCatalogEntry[] = [
     sampleText: 'প্রতিটি নতুন দিন নিয়ে আসে নতুন সম্ভাবনা ও শেখার সুযোগ।',
     isPublic: true,
     isUserOwned: false,
-    supportedModelIds: ['maya3'],
+    supportedModelIds: ['maya3', 'fish-s3-pro'],
     demoPitch: 0.85,
     demoRate: 1
   },
@@ -88,7 +88,7 @@ export const VOICES: VoiceCatalogEntry[] = [
     sampleText: 'এই মুহূর্তটিকে মনে রাখুন, কারণ এখান থেকেই নতুন অধ্যায়ের শুরু।',
     isPublic: true,
     isUserOwned: false,
-    supportedModelIds: ['maya3'],
+    supportedModelIds: ['maya3', 'fish-s3-pro'],
     demoPitch: 1.25,
     demoRate: 0.96
   },
@@ -105,7 +105,7 @@ export const VOICES: VoiceCatalogEntry[] = [
     sampleText: 'চলুন, একসাথে এমন কিছু তৈরি করি যা মানুষের দৈনন্দিন জীবন সহজ করবে।',
     isPublic: true,
     isUserOwned: false,
-    supportedModelIds: ['maya3'],
+    supportedModelIds: ['maya3', 'fish-s3-pro'],
     demoPitch: 0.95,
     demoRate: 1.06
   },
@@ -122,7 +122,7 @@ export const VOICES: VoiceCatalogEntry[] = [
     sampleText: 'Welcome back. Let me walk you through the highlights of your audio workspace.',
     isPublic: true,
     isUserOwned: false,
-    supportedModelIds: ['maya3'],
+    supportedModelIds: ['maya3', 'fish-s3-pro'],
     usesLabel: '1.2M uses',
     demoPitch: 1.18,
     demoRate: 0.96
@@ -140,7 +140,7 @@ export const VOICES: VoiceCatalogEntry[] = [
     sampleText: 'Let us build something thoughtful that audiences remember long after listening.',
     isPublic: true,
     isUserOwned: false,
-    supportedModelIds: ['maya3'],
+    supportedModelIds: ['maya3', 'fish-s3-pro'],
     usesLabel: '980K uses',
     demoPitch: 0.9,
     demoRate: 1
@@ -158,7 +158,7 @@ export const VOICES: VoiceCatalogEntry[] = [
     sampleText: 'Hi there! It is great to have you here. Let us generate your first clip.',
     isPublic: true,
     isUserOwned: false,
-    supportedModelIds: ['maya3'],
+    supportedModelIds: ['maya3', 'fish-s3-pro'],
     usesLabel: '765K uses',
     demoPitch: 1.1,
     demoRate: 1.04
@@ -176,7 +176,7 @@ export const VOICES: VoiceCatalogEntry[] = [
     sampleText: 'Here is a concise overview of this quarter performance and next milestones.',
     isPublic: true,
     isUserOwned: false,
-    supportedModelIds: ['maya3'],
+    supportedModelIds: ['maya3', 'fish-s3-pro'],
     usesLabel: '622K uses',
     demoPitch: 0.98,
     demoRate: 0.96
@@ -194,7 +194,7 @@ export const VOICES: VoiceCatalogEntry[] = [
     sampleText: 'In a world full of noise, clarity and warmth always stand apart.',
     isPublic: true,
     isUserOwned: false,
-    supportedModelIds: ['maya3'],
+    supportedModelIds: ['maya3', 'fish-s3-pro'],
     usesLabel: '590K uses',
     demoPitch: 0.74,
     demoRate: 0.92

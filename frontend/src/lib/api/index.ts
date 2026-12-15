@@ -5,7 +5,6 @@ export * from './config';
 export * from './errors';
 export * from './history';
 export * from './models';
-export * from './projects';
 export * from './query';
 export * from './result';
 export * from './tts';

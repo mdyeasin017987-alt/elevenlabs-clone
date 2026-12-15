@@ -1,23 +1,57 @@
 <script lang="ts">
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { LogOut, Moon, Sun } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toggleMode } from 'mode-watcher';
+	import { getMe, logout, refreshSession } from '#lib/api';
 	import { BrandMark } from '#lib/components/ui';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { currentUser } from '#lib/data/dashboard';
 	import { isActivePath, navGroups, settingsNavItem } from '#lib/data/navigation';
 	import { loadOnboarding, onboardingState, roleLabel } from '#lib/onboarding.svelte';
+	import type { AuthUser } from '#lib/types/auth';
 
 	const sidebar = Sidebar.useSidebar();
 
 	onMount(loadOnboarding);
 
-	const displayName = $derived(onboardingState.firstName || currentUser.name);
-	const displayWorkspace = $derived(
-		onboardingState.role ? `${roleLabel(onboardingState.role)} workspace` : currentUser.workspace
+	let profile = $state<AuthUser | null>(null);
+	let loggingOut = $state(false);
+	let logoutError = $state('');
+
+	onMount(async () => {
+		const result = await getMe({ mockSessionHint: true });
+		if (result.ok) profile = result.data;
+	});
+
+	const displayName = $derived(
+		onboardingState.firstName || profile?.fullName || currentUser.name
 	);
+	const displayWorkspace = $derived(
+		onboardingState.role
+			? `${roleLabel(onboardingState.role)} workspace`
+			: profile?.workspaceName || currentUser.workspace
+	);
+
+	async function signOut() {
+		if (loggingOut) return;
+		loggingOut = true;
+		logoutError = '';
+
+		let result = await logout({ mockSessionHint: true });
+		if (!result.ok && result.error.category === 'UNAUTHORIZED') {
+			const refreshed = await refreshSession();
+			if (refreshed.ok) result = await logout({ mockSessionHint: true });
+		}
+		if (!result.ok) {
+			logoutError = result.error.message;
+			loggingOut = false;
+			return;
+		}
+
+		await goto('/sign-in');
+	}
 
 	// On phones the sidebar is a sheet: close it after every navigation.
 	afterNavigate(() => sidebar.setOpenMobile(false));
@@ -98,7 +132,14 @@
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton size="lg">
 					{#snippet child({ props })}
-						<a href="/sign-in" aria-label="Sign out" {...props}>
+						<button
+							type="button"
+							aria-label="Sign out"
+							aria-busy={loggingOut}
+							disabled={loggingOut}
+							onclick={signOut}
+							{...props}
+						>
 							<span
 								class="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand"
 								aria-hidden="true"
@@ -110,10 +151,13 @@
 								<span class="truncate text-xs text-muted-foreground">{displayWorkspace}</span>
 							</span>
 							<LogOut class="size-4 text-muted-foreground" />
-						</a>
+						</button>
 					{/snippet}
 				</Sidebar.MenuButton>
 			</Sidebar.MenuItem>
 		</Sidebar.Menu>
+		{#if logoutError}
+			<p class="px-2 text-xs text-destructive" role="alert">{logoutError}</p>
+		{/if}
 	</Sidebar.Footer>
 </Sidebar.Root>

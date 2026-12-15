@@ -45,7 +45,6 @@ export interface CreateTtsGenerationInput {
 	readonly languageCode: string;
 	readonly outputFormat: TtsOutputFormat;
 	readonly settings?: TtsGenerationSettings;
-	readonly projectId?: string;
 	readonly title?: string;
 	readonly idempotencyKey: string;
 }
@@ -82,7 +81,6 @@ export interface TtsGeneration {
 		readonly code: string;
 		readonly message: string;
 	};
-	readonly projectId?: string;
 	readonly createdAt: string;
 	readonly updatedAt: string;
 	readonly completedAt?: string;

@@ -28,7 +28,6 @@ npm run build
 | `/studio` | Text to speech | `components/studio/*`, `components/history/RecentActivityCard` |
 | `/cloning` | Voice cloning (placeholder, needs backend) | `ui/empty` |
 | `/voices` | Voice library (search + filter) | `components/voices/*` |
-| `/projects` | Projects | `components/projects/*` |
 | `/models` | Models | `components/models/*` |
 | `/history` | History | `components/history/*` |
 | `/settings` | Appearance (mode + accent colour) | `components/settings/*` |
@@ -66,9 +65,14 @@ src/
 - **Replace demo data:** edit `src/lib/data/dashboard.ts` (later: load it in a route `load` function).
 - The landing page keeps its own light-only stylesheet, `components/landing/landing.css`, scoped under `.page-shell`.
 
-## Current behaviour (demo)
+## Backend API
 
-- Sign in / sign up have no backend: a valid form just opens `/home`.
-- Speech preview uses the browser's `speechSynthesis`, not a TTS service. Voices differ by pitch/rate only.
-- Usage, projects, history and models are static demo data.
-- Voice cloning, billing and project CRUD are not implemented.
+Copy `.env.example` to `.env` to use the live backend at `http://localhost:3000/api/v1`.
+Set `PUBLIC_API_MODE=mock` only when intentionally using the local demo adapter.
+The sign-in and sign-up forms use the backend auth endpoints. Authenticated app routes
+refresh the session before rendering, and the speech studio sends generations to the
+backend TTS API. Maya3 supports Bangla; Fish Audio requires server-side provider
+configuration for English generation.
+
+The Projects page and voice cloning are not available because the backend does not
+provide those workflows.

@@ -16,7 +16,6 @@ export async function listHistory(
 		query: {
 			q: query.q,
 			voiceId: query.voiceId,
-			projectId: query.projectId,
 			status: query.status,
 			from: query.from,
 			to: query.to,

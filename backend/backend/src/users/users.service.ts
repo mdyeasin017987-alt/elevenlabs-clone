@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
 import { users } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
@@ -50,6 +50,7 @@ export class UsersService {
       .where(eq(users.id, id))
       .returning();
 
+    if (!user) throw new NotFoundException('User not found');
     return user;
   }
 

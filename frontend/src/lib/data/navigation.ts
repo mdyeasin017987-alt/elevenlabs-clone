@@ -4,7 +4,7 @@
  * and it appears in the sidebar, header title and quick links automatically.
  */
 import type { Component } from 'svelte';
-import { AudioLines, Box, FolderClosed, History, House, Library, Mic, Settings } from '@lucide/svelte';
+import { AudioLines, Box, FolderClosed, House, Library, Mic, Settings } from '@lucide/svelte';
 
 export interface NavItem {
 	readonly title: string;
@@ -31,9 +31,8 @@ export const navGroups: readonly NavGroup[] = [
 		label: 'Library',
 		items: [
 			{ title: 'Voice Library', href: '/voices', icon: Library },
-			{ title: 'Projects', href: '/projects', icon: FolderClosed },
+			{ title: 'History', href: '/history', icon: FolderClosed },
 			{ title: 'Models', href: '/models', icon: Box },
-			{ title: 'History', href: '/history', icon: History }
 		]
 	}
 ];

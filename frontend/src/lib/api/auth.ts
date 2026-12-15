@@ -21,13 +21,14 @@ export interface CallContext {
 	readonly signal?: AbortSignal;
 	readonly fetchImpl?: typeof fetch;
 	readonly mockSessionHint?: boolean;
+	readonly timeoutMs?: number;
 }
 
 export async function login(
 	input: LoginInput,
 	ctx?: CallContext
 ): Promise<Result<AuthSessionResult>> {
-	return apiClient.request({
+	const result = await apiClient.request({
 		method: 'POST',
 		path: '/auth/login',
 		body: input,
@@ -37,6 +38,10 @@ export async function login(
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
 	});
+	if (result.ok && result.data.accessToken && typeof window !== 'undefined') {
+		sessionStorage.setItem('vocalis_access_token', result.data.accessToken);
+	}
+	return result;
 }
 
 export async function register(
@@ -56,7 +61,7 @@ export async function register(
 }
 
 export async function logout(ctx?: CallContext): Promise<Result<MessageResult>> {
-	return apiClient.request({
+	const result = await apiClient.request({
 		method: 'POST',
 		path: '/auth/logout',
 		schema: messageResponseSchema,
@@ -65,10 +70,12 @@ export async function logout(ctx?: CallContext): Promise<Result<MessageResult>> 
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
 	});
+	if (typeof window !== 'undefined') sessionStorage.removeItem('vocalis_access_token');
+	return result;
 }
 
 export async function refreshSession(ctx?: CallContext): Promise<Result<AuthSessionResult>> {
-	return apiClient.request({
+	const result = await apiClient.request({
 		method: 'POST',
 		path: '/auth/refresh',
 		schema: authSessionSchema,
@@ -77,6 +84,10 @@ export async function refreshSession(ctx?: CallContext): Promise<Result<AuthSess
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
 	});
+	if (result.ok && result.data.accessToken && typeof window !== 'undefined') {
+		sessionStorage.setItem('vocalis_access_token', result.data.accessToken);
+	}
+	return result;
 }
 
 export async function getCurrentSession(ctx?: CallContext): Promise<Result<AuthSessionResult>> {
@@ -92,6 +103,7 @@ export async function getCurrentSession(ctx?: CallContext): Promise<Result<AuthS
 	});
 
 	if (!result.ok && result.error.category === 'UNAUTHORIZED') {
+		if (typeof window !== 'undefined') sessionStorage.removeItem('vocalis_access_token');
 		return { ok: true, data: { user: null } };
 	}
 
@@ -133,9 +145,9 @@ export async function verifyEmail(
 	ctx?: CallContext
 ): Promise<Result<MessageResult>> {
 	return apiClient.request({
-		method: 'POST',
+		method: 'GET',
 		path: '/auth/verify-email',
-		body: input,
+		query: { token: input.token },
 		schema: messageResponseSchema,
 		skipAuthHandler: true,
 		signal: ctx?.signal,

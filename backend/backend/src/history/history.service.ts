@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, count, desc, eq, gte, ilike, lte, or } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { projects, ttsGenerations } from '../db/schema.js';
+import { ttsGenerations } from '../db/schema.js';
 import type { TtsGeneration } from '../db/schema.js';
 import {
   escapeLike,
@@ -29,7 +29,6 @@ export class HistoryService {
     const where = and(
       eq(ttsGenerations.userId, userId),
       query.voiceId ? eq(ttsGenerations.voiceId, query.voiceId) : undefined,
-      query.projectId ? eq(ttsGenerations.projectId, query.projectId) : undefined,
       query.status && query.status !== 'all'
         ? eq(ttsGenerations.status, query.status)
         : undefined,
@@ -51,9 +50,8 @@ export class HistoryService {
       .where(where);
 
     const rows = await this.database.db
-      .select({ generation: ttsGenerations, projectTitle: projects.title })
+      .select({ generation: ttsGenerations })
       .from(ttsGenerations)
-      .leftJoin(projects, eq(ttsGenerations.projectId, projects.id))
       .where(where)
       .orderBy(
         query.sort === 'created_asc'
@@ -64,7 +62,7 @@ export class HistoryService {
       .offset(offset);
 
     return toPaginated(
-      rows.map((row) => this.toItem(row.generation, row.projectTitle)),
+      rows.map((row) => this.toItem(row.generation)),
       total,
       page,
       limit,
@@ -73,14 +71,13 @@ export class HistoryService {
 
   async findOne(userId: string, id: string) {
     const [row] = await this.database.db
-      .select({ generation: ttsGenerations, projectTitle: projects.title })
+      .select({ generation: ttsGenerations })
       .from(ttsGenerations)
-      .leftJoin(projects, eq(ttsGenerations.projectId, projects.id))
       .where(and(eq(ttsGenerations.id, id), eq(ttsGenerations.userId, userId)));
 
     if (!row) throw new NotFoundException('History item not found');
 
-    return this.toItem(row.generation, row.projectTitle);
+    return this.toItem(row.generation);
   }
 
   async remove(userId: string, id: string) {
@@ -98,7 +95,7 @@ export class HistoryService {
     return { message: 'History item deleted successfully' };
   }
 
-  private toItem(row: TtsGeneration, projectTitle: string | null) {
+  private toItem(row: TtsGeneration) {
     const completed = row.status === 'completed' && !!row.audioPath;
     const title =
       row.title ?? (row.text.length > 40 ? `${row.text.slice(0, 40)}…` : row.text);
@@ -119,8 +116,6 @@ export class HistoryService {
       durationSeconds: row.durationSeconds ?? undefined,
       audioUrl: completed ? this.ttsService.audioUrl(row.id) : undefined,
       canDownload: completed,
-      projectId: row.projectId ?? undefined,
-      projectTitle: projectTitle ?? undefined,
       creditsCharged: row.creditsCharged,
       createdAt: row.createdAt.toISOString(),
     };

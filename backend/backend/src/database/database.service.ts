@@ -9,7 +9,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
-import * as schema from './drizzle/schema/index.js';
+import * as schema from '../database/drizzle/schema/Index.js';
 
 @Injectable()
 export class DatabaseService

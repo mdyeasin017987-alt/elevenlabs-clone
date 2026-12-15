@@ -11,8 +11,8 @@ export class EmailService {
   }
 
   async sendVerificationEmail(email: string, token: string) {
-    const appUrl = this.configService.get<string>('APP_URL');
-    const verificationUrl = `${appUrl}/api/v1/auth/verify-email?token=${token}`;
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL');
+    const verificationUrl = `${frontendUrl}/verify-email?token=${encodeURIComponent(token)}`;
 
     await this.resend.emails.send({
       from: 'onboarding@resend.dev',
@@ -28,8 +28,8 @@ export class EmailService {
   }
 
   async sendPasswordResetEmail(email: string, token: string) {
-    const appUrl = this.configService.get<string>('APP_URL');
-    const resetUrl = `${appUrl}/api/v1/auth/reset-password?token=${token}`;
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL');
+    const resetUrl = `${frontendUrl}/reset-password?token=${encodeURIComponent(token)}`;
 
     await this.resend.emails.send({
       from: 'onboarding@resend.dev',

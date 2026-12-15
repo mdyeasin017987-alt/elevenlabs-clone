@@ -18,10 +18,10 @@
 			more: { label: 'Browse Voices', href: '/voices' }
 		},
 		{
-			title: 'Organise Your Work',
-			accent: 'in Projects',
-			text: 'Keep every voice-over together and replay it anytime.',
-			cta: { label: 'Open Projects', href: '/projects' },
+			title: 'Your Audio Library',
+			accent: 'in One Place',
+			text: 'Find and replay every generated voice-over in your history.',
+			cta: { label: 'View History', href: '/history' },
 			more: { label: 'Browse Voices', href: '/voices' }
 		}
 	];

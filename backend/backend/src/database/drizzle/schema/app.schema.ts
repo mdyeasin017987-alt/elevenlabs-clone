@@ -34,20 +34,6 @@ export const tasks = pgTable('tasks', {
 // Text-to-speech (ElevenLabs-clone) tables
 // ---------------------------------------------------------------------------
 
-export const projects = pgTable('projects', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  title: text('title').notNull(),
-  description: text('description').notNull().default(''),
-  defaultVoiceId: text('default_voice_id'),
-  defaultLanguageCode: text('default_language_code'),
-  tone: text('tone').notNull().default('tone-1'),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
-
 export const ttsGenerationStatusEnum = pgEnum('tts_generation_status', [
   'queued',
   'processing',
@@ -63,9 +49,6 @@ export const ttsGenerations = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    projectId: uuid('project_id').references(() => projects.id, {
-      onDelete: 'set null',
-    }),
     title: text('title'),
     text: text('text').notNull(),
     voiceId: text('voice_id').notNull(),
@@ -113,8 +96,6 @@ export const usageLedger = pgTable('usage_ledger', {
 
 export type Task = typeof tasks.$inferSelect;
 export type NewTask = typeof tasks.$inferInsert;
-export type Project = typeof projects.$inferSelect;
-export type NewProject = typeof projects.$inferInsert;
 export type TtsGeneration = typeof ttsGenerations.$inferSelect;
 export type NewTtsGeneration = typeof ttsGenerations.$inferInsert;
 export type UsageLedgerEntry = typeof usageLedger.$inferSelect;

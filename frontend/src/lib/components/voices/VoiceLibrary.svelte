@@ -1,14 +1,48 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { Library, Search } from '@lucide/svelte';
 	import { Button, Card, Input, SectionHeading } from '#lib/components/ui';
 	import * as Tabs from '#lib/components/ui/tabs';
-	import { voices } from '#lib/data/dashboard';
+	import { listVoices } from '#lib/api/voices';
+	import type { Voice, VoiceLang } from '#lib/data/dashboard';
+	import type { Voice as ApiVoice } from '#lib/types/voice';
 	import VoiceCard from './VoiceCard.svelte';
 
 	let { selectedVoice = $bindable('Ayesha') }: { selectedVoice?: string } = $props();
 
 	let query = $state('');
 	let filter = $state('all');
+	let voices = $state<Voice[]>([]);
+	let loading = $state(true);
+	let errorMessage = $state('');
+
+	function toDashboardVoice(voice: ApiVoice): Voice {
+		const lang: VoiceLang =
+			voice.primaryLanguage === 'bn-BD' || voice.primaryLanguage === 'en-GB'
+				? voice.primaryLanguage
+				: 'en-US';
+
+		return {
+			name: voice.name,
+			style: voice.style,
+			detail: voice.gender === 'Male' ? 'Male' : 'Female',
+			lang,
+			sample: voice.sampleText,
+			pitch: voice.demoPitch ?? 1,
+			rate: voice.demoRate ?? 1,
+			uses: voice.usesLabel
+		};
+	}
+
+	onMount(async () => {
+		const result = await listVoices({}, { mockSessionHint: true });
+		loading = false;
+		if (!result.ok) {
+			errorMessage = result.error.message;
+			return;
+		}
+		voices = result.data.items.map(toDashboardVoice);
+	});
 
 	const filtered = $derived(
 		voices.filter((voice) => {
@@ -40,7 +74,11 @@
 		</div>
 	</div>
 
-	{#if filtered.length}
+	{#if loading}
+		<p class="text-sm text-muted-foreground" role="status">Loading voices…</p>
+	{:else if errorMessage}
+		<p class="text-sm text-destructive" role="alert">{errorMessage}</p>
+	{:else if filtered.length}
 		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
 			{#each filtered as voice (voice.name)}
 				<VoiceCard {voice} selected={selectedVoice === voice.name} onselect={(name) => (selectedVoice = name)} />

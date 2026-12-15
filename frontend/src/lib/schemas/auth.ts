@@ -4,15 +4,16 @@ export const authUserSchema = s.object({
 	id: s.string({ min: 1 }),
 	email: s.string({ email: true }),
 	fullName: s.string({ min: 1 }),
-	workspaceName: s.string({ min: 1 }),
+	workspaceName: s.string({ min: 1 }).optional(),
 	avatarUrl: s.safeUrl().optional(),
 	emailVerified: s.boolean(),
-	onboardingCompleted: s.boolean(),
+	onboardingCompleted: s.boolean().optional(),
 	role: s.string().optional(),
 	createdAt: s.string({ isoDate: true })
 });
 
 export const authSessionSchema = s.object({
+	accessToken: s.string({ min: 1 }).optional(),
 	user: authUserSchema.nullable(),
 	requiresEmailVerification: s.boolean().optional(),
 	message: s.string().optional()

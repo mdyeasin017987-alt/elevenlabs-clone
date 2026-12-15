@@ -1,10 +1,19 @@
 import { getApiConfig } from '#lib/api/config';
-import type { Handle, HandleServerError } from '@sveltejs/kit';
+import * as Sentry from '@sentry/sveltekit';
+import { sequence, type Handle, type HandleServerError } from '@sveltejs/kit/hooks';
+import { PUBLIC_APP_ENV, PUBLIC_SENTRY_DSN, PUBLIC_SENTRY_RELEASE } from '$app/env/public';
+
+Sentry.init({
+	dsn: PUBLIC_SENTRY_DSN || undefined,
+	environment: PUBLIC_APP_ENV,
+	release: PUBLIC_SENTRY_RELEASE || undefined,
+	tracesSampleRate: PUBLIC_APP_ENV === 'production' ? 0.1 : 1
+});
 
 // Validate environment config on server module load so production+mock fails immediately.
 getApiConfig();
 
-export const handle: Handle = async ({ event, resolve }) => {
+const appHandle: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event);
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -12,8 +21,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
-export const handleError: HandleServerError = ({ error, status }) => {
-	if (status === 404) {
+export const handle = sequence(Sentry.sentryHandle(), appHandle);
+
+export const handleError: HandleServerError = Sentry.handleErrorWithSentry(({ error, kind }) => {
+	if (kind === 'framework' && error.status === 404) {
 		return {
 			message: 'The page you requested could not be found.',
 			code: 'NOT_FOUND'
@@ -26,4 +37,4 @@ export const handleError: HandleServerError = ({ error, status }) => {
 		message: 'Something went wrong while loading this page.',
 		code: 'INTERNAL_ERROR'
 	};
-};
+});

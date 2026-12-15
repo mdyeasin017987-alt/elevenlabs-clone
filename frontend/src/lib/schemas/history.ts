@@ -17,8 +17,6 @@ export const historyItemSchema = s.object({
 	durationSeconds: s.number({ min: 0 }).optional(),
 	audioUrl: s.safeUrl().optional(),
 	canDownload: s.boolean(),
-	projectId: s.string().optional(),
-	projectTitle: s.string().optional(),
 	creditsCharged: s.number({ min: 0 }).optional(),
 	createdAt: s.string({ isoDate: true })
 });
