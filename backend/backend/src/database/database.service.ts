@@ -46,6 +46,11 @@ export class DatabaseService
     await this.pool.query('SELECT 1');
     this.logger.log('Connected to Neon PostgreSQL successfully');
   }
+  
+  async checkConnection(): Promise<boolean> {
+  await this.pool.query('SELECT 1');
+  return true;
+  }
 
   async onApplicationShutdown(): Promise<void> {
     await this.pool.end();
