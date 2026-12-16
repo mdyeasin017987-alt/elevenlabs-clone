@@ -10,7 +10,7 @@ if (!directUrl) {
 export default defineConfig({
   dialect: 'postgresql',
 
-  schema: './src/database/drizzle/schema/index.ts',
+  schema: './src/database/drizzle/schema/Index.ts',
 
   out: './drizzle',
 
