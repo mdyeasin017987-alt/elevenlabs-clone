@@ -218,32 +218,47 @@ export class AuthService {
     };
   }
 
-  async resetPassword(token: string, newPassword: string) {
-    const user = await this.usersService.findByResetToken(token);
+  async resetPassword(
+  token: string,
+  newPassword: string,
+) {
+  const user =
+    await this.usersService.findByResetToken(token);
 
-    if (!user || !user.resetToken) {
-      throw new BadRequestException('Invalid reset token');
-    }
-
-    if (user.resetTokenExpiresAt && user.resetTokenExpiresAt < new Date()) {
-      throw new BadRequestException(
-        'Reset token has expired. Please request a new one',
-      );
-    }
-
-    const passwordHash = await bcrypt.hash(newPassword, 12);
-
-    await this.usersService.update(user.id, {
-      passwordHash,
-      resetToken: null,
-      resetTokenExpiresAt: null,
-    });
-
-    return {
-      message: 'Password reset successful. You can now log in.',
-    };
+  if (!user || !user.resetToken) {
+    throw new BadRequestException(
+      'Invalid reset token',
+    );
   }
 
+  if (
+    !user.resetTokenExpiresAt ||
+    user.resetTokenExpiresAt < new Date()
+  ) {
+    throw new BadRequestException(
+      'Reset token has expired. Please request a new one',
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(
+    newPassword,
+    12,
+  );
+
+  await this.usersService.update(user.id, {
+    passwordHash,
+
+    resetToken: null,
+    resetTokenExpiresAt: null,
+
+    // Revoke the existing refresh session.
+    refreshTokenHash: null,
+  });
+
+  return {
+    message: 'Password reset successful. You can now log in.',
+  };
+}
   toPublicUser(user: User) {
     return {
       id: user.id,
