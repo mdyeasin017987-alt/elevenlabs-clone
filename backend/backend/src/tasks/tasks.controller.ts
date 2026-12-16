@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { TasksService } from './tasks.service.js';
+import { UpdateTaskDto } from './dto/update-task.dto.js';
 import { CreateTaskDto } from './dto/create-task.dto.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { User } from '../db/schema.js';
@@ -32,14 +33,14 @@ export class TasksController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Update a task' })
-  update(
-    @CurrentUser() user: User,
-    @Param('id') id: string,
-    @Body() dto: Partial<CreateTaskDto>,
-  ) {
-    return this.tasksService.update(id, user.id, dto);
-  }
+@ApiOperation({ summary: 'Update a task' })
+update(
+  @CurrentUser() user: User,
+  @Param('id') id: string,
+  @Body() dto: UpdateTaskDto,
+) {
+  return this.tasksService.update(id, user.id, dto);
+}
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a task' })
