@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
+  import { clearAccessToken, setAccessToken } from '#lib/api/token';
   import { getApiConfig } from '#lib/api/config';
 
   let message = $state('Completing Google sign-in...');
@@ -32,8 +33,7 @@
     }
 
     try {
-      sessionStorage.setItem('vocalis_access_token', accessToken);
-
+      setAccessToken(accessToken);
       const response = await fetch(
         `${config.apiBaseUrl}/auth/me`,
         {
@@ -58,7 +58,7 @@
 
       await goto('/home', { replaceState: true });
     } catch {
-      sessionStorage.removeItem('vocalis_access_token');
+      clearAccessToken();
       message = 'Sign-in failed. Please try again.';
     }
   });
