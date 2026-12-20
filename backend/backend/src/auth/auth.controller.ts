@@ -16,6 +16,7 @@ import {
   ApiCookieAuth,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { REFRESH_COOKIE } from './auth.cookies.js';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -60,6 +61,7 @@ async googleCallback(
 }
 
   // POST /api/auth/register
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
   @Public()
   @Post('register')
   @ApiOperation({ summary: 'Register a new user' })
@@ -111,20 +113,22 @@ async googleCallback(
     @Res({ passthrough: true }) res: Response,
   ) {
     const cookies = req.cookies as Record<string, string>;
-    const refreshToken = cookies?.refresh_token;
+    const refreshToken = cookies?.[REFRESH_COOKIE];
     return this.authService.refresh(refreshToken, res);
   }
 
-  // POST /api/auth/logout
+    // POST /api/v1/auth/logout
+  @Public()
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Logout and invalidate refresh token' })
   async logout(
-    @CurrentUser() user: User,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.authService.logout(user.id, res);
+    const cookies = req.cookies as Record<string, string> | undefined;
+    return this.authService.logout(cookies?.[REFRESH_COOKIE], res);
   }
 
   // GET /api/auth/me
