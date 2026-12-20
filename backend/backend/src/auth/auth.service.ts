@@ -1,19 +1,29 @@
 import {
   Injectable,
-  ConflictException,
   UnauthorizedException,
   BadRequestException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
-import * as crypto from 'crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { UsersService } from '../users/users.service.js';
 import { EmailService } from './email.service.js';
+import {
+  REFRESH_COOKIE,
+  baseCookieOptions,
+  refreshCookieOptions,
+} from './auth.cookies.js';
+import { normalizeEmail, safeEqual, sha256 } from './token.util.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { Response } from 'express';
 import type { User } from '../db/schema.js';
+
+const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+const RESET_TTL_MS = 60 * 60 * 1000;
+
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('dohnilabs-dummy-password', 12);
 
 @Injectable()
 export class AuthService {
@@ -25,38 +35,51 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const existingUser = await this.usersService.findByEmail(dto.email);
-
-    if (existingUser) {
-      throw new ConflictException('An account with this email already exists');
-    }
-
+    const email = normalizeEmail(dto.email);
     const passwordHash = await bcrypt.hash(dto.password, 12);
+    const existing = await this.usersService.findByEmail(email);
 
-    const verificationToken = crypto.randomBytes(32).toString('hex');
-    const verificationTokenExpiresAt = new Date(
-      Date.now() + 24 * 60 * 60 * 1000, // 24 hours from now
-    );
+    let emailSent = true;
 
-    const user = await this.usersService.create({
-      email: dto.email,
-      name: dto.fullName,
-      passwordHash,
-      verificationToken,
-      verificationTokenExpiresAt,
-    });
-
-    await this.emailService.sendVerificationEmail(user.email, verificationToken);
+    if (!existing) {
+      const user = await this.usersService.create({
+        email,
+        name: dto.fullName.trim(),
+        passwordHash,
+      });
+      emailSent = await this.issueVerification(user.id, user.email);
+    } else if (!existing.isVerified && existing.passwordHash) {
+      await this.usersService.update(existing.id, {
+        name: dto.fullName.trim(),
+        passwordHash,
+      });
+      emailSent = await this.issueVerification(existing.id, existing.email);
+    }
 
     return {
       user: null,
       requiresEmailVerification: true,
-      message: 'Registration successful. Please check your email to verify your account.',
+      message: emailSent
+        ? 'Registration successful. Please check your email to verify your account.'
+        : 'Account created, but we could not send the verification email. Please use "Resend verification email" in a few minutes.',
     };
   }
 
-  async verifyEmail(token: string, res: Response) {
-    const user = await this.usersService.findByVerificationToken(token);
+  private async issueVerification(userId: string, email: string): Promise<boolean> {
+    const token = randomBytes(32).toString('hex');
+    await this.usersService.update(userId, {
+      verificationToken: sha256(token),
+      verificationTokenExpiresAt: new Date(Date.now() + VERIFICATION_TTL_MS),
+    });
+    return this.emailService.sendVerificationEmail(email, token);
+  }
+
+  async verifyEmail(token: string | undefined, res: Response) {
+    if (!token || typeof token !== 'string') {
+      throw new BadRequestException('Verification token is required');
+    }
+
+    const user = await this.usersService.findByVerificationToken(sha256(token));
 
     if (!user || !user.verificationToken) {
       throw new BadRequestException('Invalid verification token');
@@ -71,19 +94,15 @@ export class AuthService {
       );
     }
 
-    await this.usersService.update(user.id, {
+    const verified = await this.usersService.update(user.id, {
       isVerified: true,
       verificationToken: null,
       verificationTokenExpiresAt: null,
     });
 
-    const tokens = await this.generateTokens(user);
-    await this.saveRefreshToken(user.id, tokens.refreshToken);
-    this.setRefreshTokenCookie(res, tokens.refreshToken);
+    await this.createSession(verified, res);
 
-    return {
-      message: 'Email verified successfully. You can now refresh your session and continue.',
-    };
+    return { message: 'Email verified successfully. You can now sign in.' };
   }
 
   async resendVerification(email?: string) {
@@ -92,36 +111,22 @@ export class AuthService {
 
     if (!email) return { message };
 
-    const user = await this.usersService.findByEmail(email);
-
+    const user = await this.usersService.findByEmail(normalizeEmail(email));
     if (!user || user.isVerified) return { message };
 
-    const verificationToken = crypto.randomBytes(32).toString('hex');
-    const verificationTokenExpiresAt = new Date(
-      Date.now() + 24 * 60 * 60 * 1000,
-    );
-
-    await this.usersService.update(user.id, {
-      verificationToken,
-      verificationTokenExpiresAt,
-    });
-    await this.emailService.sendVerificationEmail(user.email, verificationToken);
-
+    await this.issueVerification(user.id, user.email);
     return { message };
   }
 
   async login(dto: LoginDto, res: Response) {
-    const user = await this.usersService.findByEmail(dto.email);
+    const user = await this.usersService.findByEmail(normalizeEmail(dto.email));
 
-    if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
-    }
+    const passwordMatch = await bcrypt.compare(
+      dto.password,
+      user?.passwordHash ?? DUMMY_PASSWORD_HASH,
+    );
 
-    const passwordMatch =
-      user.passwordHash !== null &&
-      (await bcrypt.compare(dto.password, user.passwordHash));
-
-    if (!passwordMatch) {
+    if (!user || !user.passwordHash || !passwordMatch) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -131,17 +136,25 @@ export class AuthService {
       );
     }
 
-    const tokens = await this.generateTokens(user);
-    await this.saveRefreshToken(user.id, tokens.refreshToken);
-    this.setRefreshTokenCookie(res, tokens.refreshToken);
+    const accessToken = await this.createSession(user, res);
 
-    return {
-      accessToken: tokens.accessToken,
-      user: this.toPublicUser(user),
-    };
+    return { accessToken, user: this.toPublicUser(user) };
   }
 
-  async refresh(refreshToken: string, res: Response) {
+  async createSession(user: User, res: Response): Promise<string> {
+    const tokens = await this.generateTokens(user);
+    await this.usersService.update(user.id, {
+      refreshTokenHash: sha256(tokens.refreshToken),
+    });
+    res.cookie(
+      REFRESH_COOKIE,
+      tokens.refreshToken,
+      refreshCookieOptions(this.configService),
+    );
+    return tokens.accessToken;
+  }
+
+  async refresh(refreshToken: string | undefined, res: Response) {
     if (!refreshToken) {
       throw new UnauthorizedException('No refresh token provided');
     }
@@ -157,114 +170,87 @@ export class AuthService {
 
     const user = await this.usersService.findById(payload.sub);
 
-    if (!user || !user.refreshTokenHash) {
+    if (
+      !user ||
+      !user.refreshTokenHash ||
+      !safeEqual(sha256(refreshToken), user.refreshTokenHash)
+    ) {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    const tokenMatch = await bcrypt.compare(
-      refreshToken,
-      user.refreshTokenHash,
-    );
+    const accessToken = await this.createSession(user, res);
 
-    if (!tokenMatch) {
-      throw new UnauthorizedException('Invalid refresh token');
-    }
-
-    const tokens = await this.generateTokens(user);
-    await this.saveRefreshToken(user.id, tokens.refreshToken);
-    this.setRefreshTokenCookie(res, tokens.refreshToken);
-
-    return {
-      accessToken: tokens.accessToken,
-      user: this.toPublicUser(user),
-    };
+    return { accessToken, user: this.toPublicUser(user) };
   }
 
-  async logout(userId: string, res: Response) {
-    await this.usersService.update(userId, { refreshTokenHash: null });
+  async logout(refreshToken: string | undefined, res: Response) {
+    if (refreshToken) {
+      try {
+        const payload = await this.jwtService.verifyAsync<{ sub: string }>(
+          refreshToken,
+          { secret: this.configService.get('JWT_REFRESH_SECRET') },
+        );
+        await this.usersService.update(payload.sub, { refreshTokenHash: null });
+      } catch {
+        // nothing to revoke
+      }
+    }
 
-    res.clearCookie('refresh_token', {
-      httpOnly: true,
-      secure: this.configService.get<string>('NODE_ENV') === 'production',
-      sameSite: 'lax',
-      path: '/api/v1/auth',
-    });
+    res.clearCookie(REFRESH_COOKIE, baseCookieOptions(this.configService));
     return { message: 'Logged out successfully.' };
   }
 
   async forgotPassword(email: string) {
-    const user = await this.usersService.findByEmail(email);
+    const message =
+      'If an account with that email exists, a reset link has been sent.';
 
-    if (!user) {
-      return {
-        message:
-          'If an account with that email exists, a reset link has been sent.',
-      };
-    }
+    const user = await this.usersService.findByEmail(normalizeEmail(email));
+    if (!user) return { message };
 
-    const resetToken = crypto.randomBytes(32).toString('hex');
-    const resetTokenExpiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1hr
-
+    const resetToken = randomBytes(32).toString('hex');
     await this.usersService.update(user.id, {
-      resetToken,
-      resetTokenExpiresAt,
+      resetToken: sha256(resetToken),
+      resetTokenExpiresAt: new Date(Date.now() + RESET_TTL_MS),
     });
 
     await this.emailService.sendPasswordResetEmail(user.email, resetToken);
-
-    return {
-      message:
-        'If an account with that email exists, a reset link has been sent',
-    };
+    return { message };
   }
 
-  async resetPassword(
-  token: string,
-  newPassword: string,
-) {
-  const user =
-    await this.usersService.findByResetToken(token);
+  async resetPassword(token: string, newPassword: string) {
+    const user = await this.usersService.findByResetToken(sha256(token));
 
-  if (!user || !user.resetToken) {
-    throw new BadRequestException(
-      'Invalid reset token',
-    );
+    if (!user || !user.resetToken) {
+      throw new BadRequestException('Invalid reset token');
+    }
+
+    if (!user.resetTokenExpiresAt || user.resetTokenExpiresAt < new Date()) {
+      throw new BadRequestException(
+        'Reset token has expired. Please request a new one',
+      );
+    }
+
+    await this.usersService.update(user.id, {
+      passwordHash: await bcrypt.hash(newPassword, 12),
+      resetToken: null,
+      resetTokenExpiresAt: null,
+      isVerified: true,
+      verificationToken: null,
+      verificationTokenExpiresAt: null,
+      refreshTokenHash: null,
+    });
+
+    return { message: 'Password reset successful. You can now log in.' };
   }
 
-  if (
-    !user.resetTokenExpiresAt ||
-    user.resetTokenExpiresAt < new Date()
-  ) {
-    throw new BadRequestException(
-      'Reset token has expired. Please request a new one',
-    );
-  }
-
-  const passwordHash = await bcrypt.hash(
-    newPassword,
-    12,
-  );
-
-  await this.usersService.update(user.id, {
-    passwordHash,
-
-    resetToken: null,
-    resetTokenExpiresAt: null,
-
-    // Revoke the existing refresh session.
-    refreshTokenHash: null,
-  });
-
-  return {
-    message: 'Password reset successful. You can now log in.',
-  };
-}
   toPublicUser(user: User) {
     return {
       id: user.id,
       email: user.email,
       fullName: user.name ?? user.email.split('@')[0],
-      workspaceName: user.workspaceName ?? `${(user.name ?? 'My').split(/\s+/)[0]}'s workspace`,
+      workspaceName:
+        user.workspaceName ??
+        `${(user.name ?? 'My').split(/\s+/)[0]}'s workspace`,
       emailVerified: user.isVerified,
       onboardingCompleted: Boolean(user.preferences?.onboardingCompleted),
       role: user.role,
@@ -283,27 +269,9 @@ export class AuthService {
     const refreshToken = await this.jwtService.signAsync(payload, {
       secret: this.configService.get('JWT_REFRESH_SECRET'),
       expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_IN'),
+      jwtid: randomUUID(),
     });
 
-    return {
-      accessToken,
-      refreshToken,
-    };
+    return { accessToken, refreshToken };
   }
-
-  private async saveRefreshToken(userId: string, refreshToken: string) {
-    const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
-    await this.usersService.update(userId, { refreshTokenHash });
-  }
-
-  private setRefreshTokenCookie(res: Response, refreshToken: string) {
-  res.cookie('refresh_token', refreshToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/api/v1/auth',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
-}
-  
 }
