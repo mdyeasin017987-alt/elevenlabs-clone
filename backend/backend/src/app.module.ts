@@ -23,6 +23,9 @@ import { HealthController } from './health/health.controller.js';
 import { BillingModule } from './billing/billing.module.js';
 import { SentryModule } from '@sentry/nestjs/setup';
 
+const emptyToUndefined = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema);
+
 const environmentSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'staging', 'production'])
@@ -35,17 +38,21 @@ const environmentSchema = z.object({
   RESEND_API_KEY: z.string().min(1),
   APP_URL: z.string().url(),
   CORS_ORIGIN: z.string().url().default('http://localhost:5173'),
-  GOOGLE_CLIENT_ID: z.string().min(1),
-  GOOGLE_CLIENT_SECRET: z.string().min(1),
-  GOOGLE_CALLBACK_URL: z.string().url(),
+  GOOGLE_CLIENT_ID: emptyToUndefined(z.string().min(1).optional()),
+  GOOGLE_CLIENT_SECRET: emptyToUndefined(z.string().min(1).optional()),
+  GOOGLE_CALLBACK_URL: emptyToUndefined(z.string().url().optional()),
   FRONTEND_URL: z.string().url(),
+  EMAIL_FROM: emptyToUndefined(z.string().min(3).optional()),
+  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  COOKIE_DOMAIN: emptyToUndefined(z.string().optional()),
+  TRUST_PROXY: emptyToUndefined(z.string().optional()),
   DATABASE_URL: z
     .string()
     .url()
     .refine((value) => value.startsWith('postgresql://'), {
       message: 'DATABASE_URL must be a PostgreSQL connection URL',
     }),
-  SENTRY_DSN: z.string().url().optional(),
+  SENTRY_DSN: emptyToUndefined(z.string().url().optional()),
 }).passthrough();
 
 @Module({
