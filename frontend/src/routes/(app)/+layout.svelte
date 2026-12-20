@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { getApiConfig } from '#lib/api/config';
+	import { onDestroy, onMount } from 'svelte';
+	import { apiClient } from '#lib/api/client';
 	import { refreshSession } from '#lib/api/auth';
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
 	import AppSidebar from '#lib/components/layout/AppSidebar.svelte';
@@ -12,11 +14,17 @@
 	let checkingSession = $state(true);
 	let sessionError = $state('');
 
+	onDestroy(() => apiClient.setUnauthorizedHandler(undefined));
+		
 	onMount(async () => {
 		if (getApiConfig().isMockMode) {
 			checkingSession = false;
 			return;
 		}
+
+		apiClient.setUnauthorizedHandler(() => {
+			void goto('/sign-in?reason=expired');
+		});
 
 		const result = await refreshSession();
 		if (!result.ok) {
