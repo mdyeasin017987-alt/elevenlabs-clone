@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { register } from '#lib/api/auth';
+	import { register, resendVerification } from '#lib/api/auth';
 	import { Button, Input } from '#lib/components/ui';
 	import * as Field from '#lib/components/ui/field';
 	import { prefillOnboardingName } from '#lib/onboarding.svelte';
@@ -14,7 +15,14 @@
 	let loading = $state(false);
 	let errorMessage = $state('');
 	let successMessage = $state('');
+    let resending = $state(false);
 
+	async function resend() {
+		resending = true;
+		const result = await resendVerification({ email: email.trim() });
+		resending = false;
+		successMessage = result.ok ? result.data.message : result.error.message;
+	}
 	const tooShort = $derived(password.length > 0 && password.length < 8);
 	const mismatch = $derived(confirm.length > 0 && password !== confirm);
 
@@ -53,7 +61,12 @@
 			<p role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{errorMessage}</p>
 		{/if}
 		{#if successMessage}
-			<p role="status" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm">{successMessage}</p>
+			<p role="status" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm">
+	{successMessage}
+	<button type="button" class="ml-1 font-semibold underline" onclick={resend} disabled={resending}>
+		{resending ? 'Sending...' : 'Resend email'}
+	</button>
+</p>
 		{/if}
 		<Field.Field>
 			<Field.Label for="signup-name">Full name</Field.Label>
