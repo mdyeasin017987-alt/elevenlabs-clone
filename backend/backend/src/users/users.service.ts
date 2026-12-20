@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
-import { users } from '../db/schema.js';
-import { eq } from 'drizzle-orm';
+import { users } from '../db/schema.js'
+import { eq, sql } from 'drizzle-orm';
 import type { NewUser } from '../db/schema.js';
 
 @Injectable()
@@ -28,7 +28,7 @@ export class UsersService {
 
   async findByEmail(email: string) {
     return this.database.db.query.users.findFirst({
-      where: eq(users.email, email),
+            where: sql`lower(${users.email}) = ${email.trim().toLowerCase()}`,
     });
   }
 
@@ -39,8 +39,10 @@ export class UsersService {
   }
 
   async create(data: NewUser) {
-    const [user] = await this.database.db.insert(users).values(data).returning();
-    return user;
+    const [user] = await this.database.db
+      .insert(users)
+      .values({ ...data, email: data.email.trim().toLowerCase() })
+      .returning();
   }
 
   async update(id: string, data: Partial<typeof users.$inferInsert>) {
