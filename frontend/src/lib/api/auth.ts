@@ -3,6 +3,7 @@ import {
 	authUserSchema,
 	messageResponseSchema
 } from '#lib/schemas/index.js';
+import { clearAccessToken, setAccessToken } from './token';
 import type {
 	AuthSessionResult,
 	AuthUser,
@@ -38,9 +39,9 @@ export async function login(
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
 	});
-	if (result.ok && result.data.accessToken && typeof window !== 'undefined') {
-		sessionStorage.setItem('vocalis_access_token', result.data.accessToken);
-	}
+		if (result.ok && result.data.accessToken) {
+		setAccessToken(result.data.accessToken);
+	    }
 	return result;
 }
 
@@ -70,7 +71,7 @@ export async function logout(ctx?: CallContext): Promise<Result<MessageResult>> 
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
 	});
-	if (typeof window !== 'undefined') sessionStorage.removeItem('vocalis_access_token');
+	if (typeof window !== 'undefined') clearAccessToken();
 	return result;
 }
 
@@ -84,8 +85,8 @@ export async function refreshSession(ctx?: CallContext): Promise<Result<AuthSess
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
 	});
-	if (result.ok && result.data.accessToken && typeof window !== 'undefined') {
-		sessionStorage.setItem('vocalis_access_token', result.data.accessToken);
+	if (result.ok && result.data.accessToken) {
+		setAccessToken(result.data.accessToken);
 	}
 	return result;
 }
@@ -103,7 +104,8 @@ export async function getCurrentSession(ctx?: CallContext): Promise<Result<AuthS
 	});
 
 	if (!result.ok && result.error.category === 'UNAUTHORIZED') {
-		if (typeof window !== 'undefined') sessionStorage.removeItem('vocalis_access_token');
+		if (typeof window !== 'undefined') clearAccessToken();
+		
 		return { ok: true, data: { user: null } };
 	}
 
