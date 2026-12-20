@@ -4,7 +4,8 @@ import {
   Delete,
   Get,
   Patch,
-  UnauthorizedException,
+  BadRequestException,
+  ForbiddenException
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
@@ -133,11 +134,11 @@ export class UsersController {
   @ApiOperation({ summary: 'Delete current user account' })
   async deleteMe(@CurrentUser() user: User, @Body() dto: DeleteAccountDto) {
     if (dto.confirmationText !== 'DELETE') {
-      throw new UnauthorizedException('Type DELETE to confirm account deletion.');
+      throw new BadRequestException('Type DELETE to confirm account deletion.');
     }
     if (user.passwordHash) {
       if (!dto.password || !(await bcrypt.compare(dto.password, user.passwordHash))) {
-        throw new UnauthorizedException('Password confirmation failed.');
+        throw new ForbiddenException('Password confirmation failed.');
       }
     }
     await this.usersService.delete(user.id);
