@@ -35,3 +35,29 @@ export function oauthStateCookieOptions(config: ConfigService): CookieOptions {
     maxAge: 10 * 60 * 1000,
   };
 }
+
+/** Reject browser cookie-authenticated mutations from untrusted origins. */
+export function assertTrustedBrowserOrigin(
+  origin: string | undefined,
+  config: ConfigService,
+): void {
+  if (!origin) {
+    throw new Error('Missing Origin header on cookie-authenticated request');
+  }
+
+  const allowed = [
+    config.get<string>('CORS_ORIGIN'),
+    config.get<string>('FRONTEND_URL'),
+  ]
+    .filter((value): value is string => Boolean(value))
+    .map((value) => {
+      try { return new URL(value).origin; } catch { return ''; }
+    })
+    .filter(Boolean);
+
+  let requestOrigin = '';
+  try { requestOrigin = new URL(origin).origin; } catch { /* invalid origin */ }
+  if (!requestOrigin || !allowed.includes(requestOrigin)) {
+    throw new Error('Untrusted request origin');
+  }
+}

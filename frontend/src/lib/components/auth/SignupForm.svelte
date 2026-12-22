@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { register } from '#lib/api/auth';
 	import { register, resendVerification } from '#lib/api/auth';
 	import { Button, Input } from '#lib/components/ui';
 	import * as Field from '#lib/components/ui/field';

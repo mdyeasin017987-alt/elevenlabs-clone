@@ -239,6 +239,17 @@ export function resetOnboarding(): void {
 	}
 }
 
+/** Clears saved onboarding data when a different user signs in on this browser. */
+export function claimOnboarding(userId: string): void {
+	try {
+		const owner = localStorage.getItem('dohnilabs-onboarding-owner');
+		if (owner && owner !== userId) resetOnboarding();
+		localStorage.setItem('dohnilabs-onboarding-owner', userId);
+	} catch {
+		// Ignore storage errors.
+	}
+}
+
 export function roleLabel(role: RoleId | ''): string {
 	return ROLES.find((item) => item.id === role)?.title ?? 'Personal';
 }

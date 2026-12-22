@@ -21,6 +21,7 @@ import {
   MinLength,
 } from 'class-validator';
 import * as bcrypt from 'bcryptjs';
+import { AudioStorageService } from '../tts/audio-storage.service.js';
 
 class UpdateProfileDto {
   @IsString()
@@ -75,6 +76,7 @@ const DEFAULT_PREFERENCES = {
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
+    private readonly audioStorage: AudioStorageService,
   ) {}
 
   @Get('me')
@@ -142,6 +144,7 @@ export class UsersController {
       }
     }
     await this.usersService.delete(user.id);
+    await this.audioStorage.removeUser(user.id);
     return { message: 'Account deleted successfully.' };
   }
 }

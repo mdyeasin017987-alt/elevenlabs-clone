@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { getApiConfig } from '#lib/api/config';
 	import { onDestroy, onMount } from 'svelte';

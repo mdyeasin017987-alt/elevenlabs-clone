@@ -35,7 +35,7 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Access token is missing');
     }
 
-    let payload: { sub: string };
+    let payload: { sub: string; tokenVersion?: number };
     try {
       payload = await this.jwt.verifyAsync(token, {
         secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
@@ -46,9 +46,11 @@ export class JwtAuthGuard implements CanActivate {
 
     const user = await this.users.findById(payload.sub);
     if (!user) throw new UnauthorizedException('User no longer exists');
+    if ((payload.tokenVersion ?? 0) !== user.tokenVersion) {
+      throw new UnauthorizedException('Session has been revoked');
+    }
 
     request.user = user;
     return true;
   }
 }
-

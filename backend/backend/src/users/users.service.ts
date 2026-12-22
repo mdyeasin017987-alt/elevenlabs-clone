@@ -43,6 +43,7 @@ export class UsersService {
       .insert(users)
       .values({ ...data, email: data.email.trim().toLowerCase() })
       .returning();
+    return user;
   }
 
   async update(id: string, data: Partial<typeof users.$inferInsert>) {

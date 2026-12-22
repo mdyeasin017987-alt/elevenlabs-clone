@@ -6,6 +6,7 @@ import {
   Delete,
   Body,
   Param,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { TasksService } from './tasks.service.js';
@@ -36,7 +37,7 @@ export class TasksController {
 @ApiOperation({ summary: 'Update a task' })
 update(
   @CurrentUser() user: User,
-  @Param('id') id: string,
+  @Param('id', ParseUUIDPipe) id: string,
   @Body() dto: UpdateTaskDto,
 ) {
   return this.tasksService.update(id, user.id, dto);
@@ -44,7 +45,7 @@ update(
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a task' })
-  remove(@CurrentUser() user: User, @Param('id') id: string) {
+  remove(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.tasksService.delete(id, user.id);
   }
 }

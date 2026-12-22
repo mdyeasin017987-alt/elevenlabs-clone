@@ -53,6 +53,11 @@ export class AudioStorageService {
     await rm(this.resolveSafe(relativePath), { force: true });
   }
 
+  /** Deletes all audio of one user. */
+  async removeUser(userId: string) {
+    await rm(this.resolveSafe(userId), { recursive: true, force: true });
+  }
+
   /** Refuses any path that would escape the storage folder. */
   private resolveSafe(relativePath: string): string {
     const fullPath = resolve(this.rootDir, relativePath);

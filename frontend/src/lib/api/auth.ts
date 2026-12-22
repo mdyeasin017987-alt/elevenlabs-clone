@@ -3,7 +3,7 @@ import {
 	authUserSchema,
 	messageResponseSchema
 } from '#lib/schemas/index.js';
-import { clearAccessToken, setAccessToken } from './token';
+import { clearAccessToken, setAccessToken, withRefreshLock } from './token';
 import type {
 	AuthSessionResult,
 	AuthUser,
@@ -76,7 +76,7 @@ export async function logout(ctx?: CallContext): Promise<Result<MessageResult>> 
 }
 
 export async function refreshSession(ctx?: CallContext): Promise<Result<AuthSessionResult>> {
-	const result = await apiClient.request({
+	const result = await withRefreshLock(() => apiClient.request({
 		method: 'POST',
 		path: '/auth/refresh',
 		schema: authSessionSchema,
@@ -84,7 +84,7 @@ export async function refreshSession(ctx?: CallContext): Promise<Result<AuthSess
 		signal: ctx?.signal,
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
-	});
+	}));
 	if (result.ok && result.data.accessToken) {
 		setAccessToken(result.data.accessToken);
 	}
@@ -147,9 +147,9 @@ export async function verifyEmail(
 	ctx?: CallContext
 ): Promise<Result<MessageResult>> {
 	return apiClient.request({
-		method: 'GET',
+		method: 'POST',
 		path: '/auth/verify-email',
-		query: { token: input.token },
+		body: input,
 		schema: messageResponseSchema,
 		skipAuthHandler: true,
 		signal: ctx?.signal,

@@ -58,4 +58,28 @@ Migration `0002_remove_projects_add_user_preferences.sql` drops the Projects tab
 
 ## Validation status
 
-Frontend `npm run check` and `npm run build` pass. Backend `npm run build` and `npm test` pass (1 test). Live database/API integration, provider-backed speech generation, and migrations were not run because they require configured external services.
+The previous repair notes recorded successful frontend and backend checks for the earlier archive. The authentication changes in this archive are newer and have not been fully revalidated: dependency installation timed out in this environment, so the updated frontend checks, backend build, and tests must be run before production deployment. Live database/API integration, provider-backed speech generation, OAuth, browser cookie behavior, and migrations also require configured external services.
+
+## Authentication hardening applied in this repair
+
+- Google OAuth no longer places the access token in the callback URL fragment. The backend sets the refresh token as an HttpOnly cookie and redirects to `/auth/callback`; the frontend exchanges that cookie at `/auth/refresh` and keeps the access token in memory.
+- Google token exchange and profile lookup now have 10-second abort timeouts.
+- Email verification now rejects a missing expiry timestamp as well as an expired token. After verification, the frontend exchanges the newly set refresh cookie and redirects to the dashboard when the session is established.
+- Added `users.token_version` and included it in access/refresh JWTs. The JWT guard checks it on authenticated requests. Password reset and logout increment the version and clear the stored refresh-token hash, invalidating previously issued tokens.
+- Refresh and logout reject browser requests whose `Origin` does not match the configured `CORS_ORIGIN` or `FRONTEND_URL`.
+- Added migration `0004_auth_token_version.sql`.
+
+### Authentication deployment requirements
+
+- Same-site custom-domain deployment (recommended): use frontend and API subdomains under the same registrable domain, e.g. `app.example.com` and `api.example.com`; `COOKIE_SAME_SITE=lax` is suitable.
+- Cross-site deployment (e.g. `*.vercel.app` frontend and `*.onrender.com` API): set `COOKIE_SAME_SITE=none` and serve both over HTTPS. Browser third-party-cookie restrictions can still prevent refresh cookies from being sent; a same-site custom domain is the reliable production configuration.
+- Set `CORS_ORIGIN` to the exact frontend origin and `FRONTEND_URL` to the frontend base URL. Do not use `*` with credentialed cookies.
+- Apply migrations before deploying: `cd backend/backend && npm run db:migrate`.
+
+### Remaining authentication limitation
+
+Refresh-token storage remains one hash per user, so a new login replaces the previous device's refresh session. This repair hardens revocation but does not implement independent multi-device sessions. That requires a dedicated sessions table and a session-aware access-token strategy; it should be a separate migration rather than a risky partial patch.
+
+### Validation performed for this repair
+
+Source and migration changes were inspected. Automated build/test execution could not be completed in this environment because dependency installation did not finish before the execution timeout. Run the frontend checks and backend build/tests in the project's supported Node.js environment before production deployment. Live OAuth, cookie behavior, database migration, and cross-browser testing still require configured deployment credentials and domains.

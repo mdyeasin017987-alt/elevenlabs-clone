@@ -9,7 +9,7 @@
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { currentUser } from '#lib/data/dashboard';
 	import { isActivePath, navGroups, settingsNavItem } from '#lib/data/navigation';
-	import { loadOnboarding, onboardingState, roleLabel } from '#lib/onboarding.svelte';
+	import { claimOnboarding, loadOnboarding, onboardingState, roleLabel } from '#lib/onboarding.svelte';
 	import type { AuthUser } from '#lib/types/auth';
 
 	const sidebar = Sidebar.useSidebar();
@@ -22,7 +22,10 @@
 
 	onMount(async () => {
 		const result = await getMe({ mockSessionHint: true });
-		if (result.ok) profile = result.data;
+		if (result.ok) {
+			profile = result.data;
+			claimOnboarding(result.data.id);
+		}
 	});
 
 	const displayName = $derived(

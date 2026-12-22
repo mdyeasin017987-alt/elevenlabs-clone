@@ -1,6 +1,7 @@
 // backend/backend/src/auth/google-oauth.service.ts
 import {
   Injectable,
+  Logger,
   UnauthorizedException,
   ConflictException,
   ServiceUnavailableException,
@@ -18,6 +19,8 @@ import {
 
 @Injectable()
 export class GoogleOAuthService {
+  private readonly logger = new Logger(GoogleOAuthService.name);
+
     constructor(
     private readonly config: ConfigService,
     private readonly users: UsersService,
@@ -85,6 +88,7 @@ export class GoogleOAuthService {
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
           },
+          signal: AbortSignal.timeout(10_000),
           body: new URLSearchParams({
             code,
             client_id: this.config.getOrThrow<string>('GOOGLE_CLIENT_ID'),
@@ -117,6 +121,7 @@ export class GoogleOAuthService {
           headers: {
             Authorization: `Bearer ${tokenData.access_token}`,
           },
+          signal: AbortSignal.timeout(10_000),
         },
       );
 
@@ -182,15 +187,16 @@ export class GoogleOAuthService {
         throw new UnauthorizedException('Unable to resolve user account');
       }
 
-      const accessToken = await this.auth.createSession(user, res);
+      await this.auth.createSession(user, res);
       
       const frontendUrl =
         this.config.getOrThrow<string>('FRONTEND_URL').replace(/\/$/, '');
 
-      res.redirect(
-        `${frontendUrl}/auth/callback#access_token=${encodeURIComponent(accessToken)}`,
-      );
+      // The refresh token is delivered only as an HttpOnly cookie. The callback
+      // page obtains a short-lived access token through POST /auth/refresh.
+      res.redirect(`${frontendUrl}/auth/callback`);
     } catch (error) {
+      this.logger.error('Google OAuth failed', error instanceof Error ? error.stack : String(error));
       const frontendUrl =
         this.config.getOrThrow<string>('FRONTEND_URL').replace(/\/$/, '');
 

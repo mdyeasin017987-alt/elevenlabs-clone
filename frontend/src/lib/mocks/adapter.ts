@@ -364,8 +364,8 @@ export async function handleMockRequest(ctx: MockRequestContext): Promise<MockRe
 	}
 
 	if (method === 'POST' && path === '/auth/verify-email') {
-		const payload = parseJsonBody<{ token?: string }>(ctx.body);
-		if (!payload?.token?.trim() || payload.token === 'invalid') {
+		const payload = parseJsonBody<{ token?: string; password?: string }>(ctx.body);
+		if (!payload?.token?.trim() || payload.token === 'invalid' || !payload.password) {
 			return mockErr(400, 'VALIDATION_ERROR', 'Verification code or link is invalid or expired.');
 		}
 		const account = requireActiveAccount(db, ctx.mockSessionHint);

@@ -74,7 +74,11 @@ export class AuthService {
     return this.emailService.sendVerificationEmail(email, token);
   }
 
-  async verifyEmail(token: string | undefined, res: Response) {
+  async verifyEmail(
+    token: string | undefined,
+    password: string | undefined,
+    res: Response,
+  ) {
     if (!token || typeof token !== 'string') {
       throw new BadRequestException('Verification token is required');
     }
@@ -86,11 +90,24 @@ export class AuthService {
     }
 
     if (
-      user.verificationTokenExpiresAt &&
-      user.verificationTokenExpiresAt < new Date()
+      !user.verificationTokenExpiresAt ||
+      user.verificationTokenExpiresAt <= new Date()
     ) {
       throw new BadRequestException(
         'Verification token has expired. Please request a new one',
+      );
+    }
+
+    // The link goes to the mailbox owner, so also require the password used at
+    // sign-up. Otherwise someone who pre-registered another person's email
+    // could get that person to verify an account whose password they know.
+    const passwordOk =
+      !!password &&
+      !!user.passwordHash &&
+      (await bcrypt.compare(password, user.passwordHash));
+    if (!passwordOk) {
+      throw new BadRequestException(
+        'That password does not match the one used to sign up. If this was not you, ignore this email; otherwise register again.',
       );
     }
 
@@ -159,7 +176,7 @@ export class AuthService {
       throw new UnauthorizedException('No refresh token provided');
     }
 
-    let payload: { sub: string; email: string };
+    let payload: { sub: string; email: string; tokenVersion?: number };
     try {
       payload = await this.jwtService.verifyAsync(refreshToken, {
         secret: this.configService.get('JWT_REFRESH_SECRET'),
@@ -172,6 +189,7 @@ export class AuthService {
 
     if (
       !user ||
+      (payload.tokenVersion ?? 0) !== user.tokenVersion ||
       !user.refreshTokenHash ||
       !safeEqual(sha256(refreshToken), user.refreshTokenHash)
     ) {
@@ -186,11 +204,17 @@ export class AuthService {
   async logout(refreshToken: string | undefined, res: Response) {
     if (refreshToken) {
       try {
-        const payload = await this.jwtService.verifyAsync<{ sub: string }>(
+        const payload = await this.jwtService.verifyAsync<{ sub: string; tokenVersion?: number }>(
           refreshToken,
           { secret: this.configService.get('JWT_REFRESH_SECRET') },
         );
-        await this.usersService.update(payload.sub, { refreshTokenHash: null });
+        const user = await this.usersService.findById(payload.sub);
+        if (user && (payload.tokenVersion ?? 0) === user.tokenVersion) {
+          await this.usersService.update(user.id, {
+            refreshTokenHash: null,
+            tokenVersion: user.tokenVersion + 1,
+          });
+        }
       } catch {
         // nothing to revoke
       }
@@ -238,6 +262,7 @@ export class AuthService {
       verificationToken: null,
       verificationTokenExpiresAt: null,
       refreshTokenHash: null,
+      tokenVersion: user.tokenVersion + 1,
     });
 
     return { message: 'Password reset successful. You can now log in.' };
@@ -259,7 +284,12 @@ export class AuthService {
   }
 
   private async generateTokens(user: User) {
-    const payload = { sub: user.id, email: user.email, role: user.role };
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      tokenVersion: user.tokenVersion,
+    };
 
     const accessToken = await this.jwtService.signAsync(payload, {
       secret: this.configService.get('JWT_ACCESS_SECRET'),

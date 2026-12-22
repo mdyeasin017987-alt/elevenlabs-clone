@@ -32,6 +32,7 @@ export interface ResetPasswordInput {
 
 export interface VerifyEmailInput {
 	readonly token: string;
+	readonly password: string;
 }
 
 export interface ResendVerificationInput {

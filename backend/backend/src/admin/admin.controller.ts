@@ -1,6 +1,7 @@
-import { Controller, Get, Delete, Param } from '@nestjs/common';
+import { Controller, Get, Delete, Param, ParseUUIDPipe } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from '../users/users.service.js';
+import { AudioStorageService } from '../tts/audio-storage.service.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 
 @ApiTags('Admin')
@@ -8,7 +9,10 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 @Roles('admin')
 @Controller('admin')
 export class AdminController {
-  constructor(private usersService: UsersService) {}
+  constructor(
+    private usersService: UsersService,
+    private audioStorage: AudioStorageService,
+  ) {}
 
   @Get('users')
   @ApiOperation({ summary: 'List all users - admin only' })
@@ -26,7 +30,8 @@ export class AdminController {
 
   @Delete('users/:id')
   @ApiOperation({ summary: 'Delete a user - admin only' })
-  remove(@Param('id') id: string) {
-    return this.usersService.delete(id);
+  async remove(@Param('id', ParseUUIDPipe) id: string) {
+    await this.usersService.delete(id);
+    await this.audioStorage.removeUser(id);
   }
 }

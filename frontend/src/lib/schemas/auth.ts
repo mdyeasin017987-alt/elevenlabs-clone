@@ -40,5 +40,6 @@ export const resetPasswordInputSchema = s.object({
 });
 
 export const verifyEmailInputSchema = s.object({
-	token: s.string({ trim: true, min: 1, message: 'Verification token or code is required.' })
+	token: s.string({ trim: true, min: 1, message: 'Verification token or code is required.' }),
+	password: s.string({ min: 1, message: 'Password is required.' })
 });

@@ -4,7 +4,7 @@ import {
 	apiPaginatedEnvelopeSchema,
 	apiSuccessEnvelopeSchema
 } from '#lib/schemas/api';
-import { clearAccessToken, getAccessToken, setAccessToken } from './token';
+import { clearAccessToken, getAccessToken, setAccessToken, withRefreshLock } from './token';
 import type { Schema } from '#lib/schemas/schema';
 import type { PaginatedResult } from '#lib/types/api';
 import { getApiConfig, joinApiUrl, type ResolvedApiConfig } from './config';
@@ -74,7 +74,7 @@ function refreshAccessToken(fetchFn: typeof fetch, config: ResolvedApiConfig): P
 		}
 	};
 
-	refreshInFlight = run().finally(() => {
+	refreshInFlight = withRefreshLock(run).finally(() => {
 		refreshInFlight = null;
 	});
 	return refreshInFlight;

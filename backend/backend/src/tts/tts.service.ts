@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, lt, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { ttsGenerations, usageLedger } from '../db/schema.js';
 import type { TtsGeneration, User } from '../db/schema.js';
@@ -105,7 +105,24 @@ export class TtsService {
         if (existing) return { generation: existing, created: false };
       }
 
-      const usage = await this.usageService.getSummary(user.id);
+      // server বন্ধ হয়ে আটকে থাকা পুরনো row গুলোর credit ছেড়ে দাও
+      await tx
+        .update(ttsGenerations)
+        .set({
+          status: 'failed',
+          errorCode: 'GENERATION_FAILED',
+          errorMessage: 'Generation was interrupted',
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(ttsGenerations.userId, user.id),
+            inArray(ttsGenerations.status, ['queued', 'processing']),
+            lt(ttsGenerations.updatedAt, new Date(Date.now() - 30 * 60_000)),
+          ),
+        );
+
+      const usage = await this.usageService.getSummary(user.id, tx);
 
       if (usage.creditsRemaining < text.length) {
         throw new HttpException(
