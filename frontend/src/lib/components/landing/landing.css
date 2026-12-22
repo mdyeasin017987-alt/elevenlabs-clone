@@ -84,7 +84,6 @@
 		gap: 0.6rem;
 		border-radius: 999px;
 		text-decoration: none;
-		transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .page-shell .primary-cta {
 		background: #111111;
@@ -93,8 +92,6 @@
 		padding: 0.9rem 1.45rem;
 		font-size: 0.8rem;
 		font-weight: 600;
-}
-.page-shell .primary-cta:hover, .page-shell .secondary-cta:hover, .page-shell .generate-button:hover, .page-shell .arrow-group button:hover, .page-shell .voice-play:hover { transform: translateY(-1px);
 }
 .page-shell .primary-cta.large {
 		padding: 1rem 1.6rem;
@@ -707,11 +704,10 @@
 		border-radius: 18px;
 		background: #fff;
 		text-align: left;
-		transition: border-color 0.2s ease, box-shadow 0.2s ease;
+		transition: border-color 0.15s ease;
 }
 .page-shell .use-case-card:hover {
 		border-color: rgba(17,17,17,0.18);
-		box-shadow: 0 12px 28px rgba(17,17,17,0.04);
 }
 .page-shell .use-case-icon {
 		display: grid;
@@ -1117,7 +1113,7 @@
 }
 .page-shell .studio-link { cursor: default;
 }
-.page-shell .download-button:disabled, .page-shell .mini-actions button:disabled, .page-shell .arrow-group button:disabled { opacity: 0.4; cursor: not-allowed; transform: none;
+.page-shell .download-button:disabled, .page-shell .mini-actions button:disabled, .page-shell .arrow-group button:disabled { opacity: 0.4; cursor: not-allowed;
 }
 .page-shell .arrow-group button { width: 44px; height: 44px;
 }

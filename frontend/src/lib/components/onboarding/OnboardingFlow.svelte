@@ -203,10 +203,6 @@
 			>
 				<div class="relative mb-6 flex size-20 items-center justify-center">
 					<span
-						class="absolute inset-0 animate-pulse rounded-full bg-brand/15 ring-8 ring-brand/5"
-						aria-hidden="true"
-					></span>
-					<span
 						class="relative flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md"
 					>
 						<Check class="size-7 stroke-[2.5]" />

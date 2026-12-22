@@ -1,91 +1,42 @@
 
-import os
-import time
-import requests
+import io
 import wave
-from dotenv import load_dotenv
+import modal
 
-load_dotenv(override=True)
-
-BASE_URL = os.getenv("MAYA3_URL", "").rstrip("/")
-TOKEN_ID = os.getenv("MODAL_PROXY_TOKEN_ID")
-TOKEN_SECRET = os.getenv("MODAL_PROXY_TOKEN_SECRET")
-
-if not all([BASE_URL, TOKEN_ID, TOKEN_SECRET]):
-    raise RuntimeError("Missing required environment variables.")
-
-HEADERS = {
-    "Modal-Key": TOKEN_ID,
-    "Modal-Secret": TOKEN_SECRET,
-}
-
-session = requests.Session()
-
-print("Checking Maya3 server...")
-
-for attempt in range(120):
-    try:
-        response = session.get(
-            f"{BASE_URL}/health",
-            headers=HEADERS,
-            timeout=30,
-        )
-
-        if response.status_code == 200:
-            print("Maya3 is ready!")
-            print(response.text)
-            break
-
-        if response.status_code in (401, 403):
-            raise RuntimeError(
-                f"Modal authentication failed: HTTP {response.status_code}"
-            )
-
-        print(f"Waiting for model... {response.status_code}")
-
-    except requests.RequestException as error:
-        print("Connecting...", error)
-
-    time.sleep(10)
-
-else:
-    raise RuntimeError("Maya3 failed to start.")
-
-print("\nGenerating Bengali voice...")
-
-payload = {
-    "model": "maya3",
-    "input": "আসসালামু আলাইকুম। আমি ভোকালিস এআই। এটি বাংলা টেক্সট টু স্পিচ পরীক্ষার নমুনা।",
-    "language": "bn",
-    "voice": "Ahana",
-    "response_format": "wav",
-    "normalize": True,
-}
-
-response = session.post(
-    f"{BASE_URL}/v1/audio/speech",
-    headers=HEADERS,
-    json=payload,
-    timeout=600,
+# Connect to deployed function
+generate = modal.Function.from_name(
+    "dohnilabs-maya3",
+    "generate",
 )
 
-response.raise_for_status()
+# Bengali test
+text = """সকাল-সন্ধ্যা একটাই কাজ, ঘুম আর শুধু খাওয়া,
+আল-আমিনের জীবন মানেই, ফুরফুরে সব হাওয়া।
+প্ল্যান বানানোয় ওস্তাদ সে, কথায় ফোটায় ফুল,
+কাজের বেলায় উধাও হয়ে, করেই বসে ভুল!
+পকেটে তার পয়সা না থাক, ভাবটা পুরো নবাব,
+চায়ের কাপে ঝড় তোলাটাই, আসল যে তার স্বভাব।
+"কালকে থেকে সব বদলাবে"—রোজই করে পণ,
+পরের দিনেই ভুলে গিয়ে, হাসায় সবার মন।
+বন্ধু মহলে মধ্যমণি, আড্ডা জমানোর গুরু,
+আল-আমিন না থাকলে যেন, আসর হয় না শুরু!"""
 
-audio = response.content
+print("Generating audio...")
 
-if not audio.startswith(b"RIFF") or audio[8:12] != b"WAVE":
-    raise RuntimeError(f"Invalid WAV response: {audio[:100]!r}")
+audio = generate.remote(
+    text,
+    lang="bn",
+    voice="Ahana",
+)
 
-output_file = "bangla_test.wav"
+# Save WAV
+with open("output.wav", "wb") as f:
+    f.write(audio)
 
-with open(output_file, "wb") as file:
-    file.write(audio)
+# Check audio
+with wave.open(io.BytesIO(audio), "rb") as wav:
+    duration = wav.getnframes() / wav.getframerate()
 
-with wave.open(output_file, "rb") as wav:
-    print("\nSUCCESS!")
-    print("Audio saved:", output_file)
-    print("Sample rate:", wav.getframerate())
-    print("Channels:", wav.getnchannels())
-    print("Duration:", round(
-        wav.getnframes() / wav.getframerate(), 2
-    ), "seconds")
+print("Success!")
+print("File: output.wav")
+print(f"Duration: {duration:.2f} seconds")

@@ -103,7 +103,7 @@
 				aria-current={i === index}
 				onclick={() => (index = i)}
 			>
-				<span class="h-1.5 rounded-full transition-all {i === index ? 'w-5 bg-foreground' : 'w-1.5 bg-foreground/25'}"></span>
+				<span class="h-1.5 rounded-full transition-[width,background-color] {i === index ? 'w-5 bg-foreground' : 'w-1.5 bg-foreground/25'}"></span>
 			</Button>
 		{/each}
 	</div>
