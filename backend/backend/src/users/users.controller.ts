@@ -4,7 +4,8 @@ import {
   Delete,
   Get,
   Patch,
-  UnauthorizedException,
+  BadRequestException,
+  ForbiddenException
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
@@ -20,6 +21,7 @@ import {
   MinLength,
 } from 'class-validator';
 import * as bcrypt from 'bcryptjs';
+import { AudioStorageService } from '../tts/audio-storage.service.js';
 
 class UpdateProfileDto {
   @IsString()
@@ -74,6 +76,7 @@ const DEFAULT_PREFERENCES = {
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
+    private readonly audioStorage: AudioStorageService,
   ) {}
 
   @Get('me')
@@ -133,14 +136,15 @@ export class UsersController {
   @ApiOperation({ summary: 'Delete current user account' })
   async deleteMe(@CurrentUser() user: User, @Body() dto: DeleteAccountDto) {
     if (dto.confirmationText !== 'DELETE') {
-      throw new UnauthorizedException('Type DELETE to confirm account deletion.');
+      throw new BadRequestException('Type DELETE to confirm account deletion.');
     }
     if (user.passwordHash) {
       if (!dto.password || !(await bcrypt.compare(dto.password, user.passwordHash))) {
-        throw new UnauthorizedException('Password confirmation failed.');
+        throw new ForbiddenException('Password confirmation failed.');
       }
     }
     await this.usersService.delete(user.id);
+    await this.audioStorage.removeUser(user.id);
     return { message: 'Account deleted successfully.' };
   }
 }

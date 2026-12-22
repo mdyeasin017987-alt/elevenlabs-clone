@@ -1,68 +1,56 @@
 import {
-  Injectable,
   CanActivate,
   ExecutionContext,
+  Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
-import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
+import type { Request } from 'express';
+import type { User } from '../../db/schema.js';
 import { UsersService } from '../../users/users.service.js';
-import { User } from '../../db/schema.js';
+import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
-    private reflector: Reflector,
-    private jwtService: JwtService,
-    private configService: ConfigService,
-    private usersService: UsersService,
+    private readonly reflector: Reflector,
+    private readonly jwt: JwtService,
+    private readonly config: ConfigService,
+    private readonly users: UsersService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // @Public() routes-এ token লাগে না
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-
     if (isPublic) return true;
 
-    const request = context
-      .switchToHttp()
-      .getRequest<Request & { user: User }>();
-    const token = this.extractTokenFromHeader(request);
-
-    if (!token) {
-      throw new UnauthorizedException('No access token provided');
+    const request = context.switchToHttp().getRequest<Request & { user?: User }>();
+    const [type, token] = request.headers.authorization?.split(' ') ?? [];
+    if (type !== 'Bearer' || !token) {
+      throw new UnauthorizedException('Access token is missing');
     }
 
-    let payload: { sub: string; email: string; role: string };
-
+    let payload: { sub: string; tokenVersion?: number };
     try {
-      payload = await this.jwtService.verifyAsync(token, {
-        secret: this.configService.get('JWT_ACCESS_SECRET'),
+      payload = await this.jwt.verifyAsync(token, {
+        secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
       });
     } catch {
       throw new UnauthorizedException('Invalid or expired access token');
     }
 
-    const user = await this.usersService.findById(payload.sub);
-
-    if (!user) {
-      throw new UnauthorizedException('User no longer exists');
+    const user = await this.users.findById(payload.sub);
+    if (!user) throw new UnauthorizedException('User no longer exists');
+    if ((payload.tokenVersion ?? 0) !== user.tokenVersion) {
+      throw new UnauthorizedException('Session has been revoked');
     }
 
     request.user = user;
     return true;
-  }
-
-  private extractTokenFromHeader(request: Request): string | undefined {
-    const [type, token] =
-      (
-        request.headers as unknown as Record<string, string>
-      ).authorization?.split(' ') ?? [];
-
-    return type === 'Bearer' ? token : undefined;
   }
 }

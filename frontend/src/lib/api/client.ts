@@ -4,6 +4,7 @@ import {
 	apiPaginatedEnvelopeSchema,
 	apiSuccessEnvelopeSchema
 } from '#lib/schemas/api';
+import { clearAccessToken, getAccessToken, setAccessToken, withRefreshLock } from './token';
 import type { Schema } from '#lib/schemas/schema';
 import type { PaginatedResult } from '#lib/types/api';
 import { getApiConfig, joinApiUrl, type ResolvedApiConfig } from './config';
@@ -39,6 +40,44 @@ export interface ApiClientDependencies {
 	readonly getConfig?: () => ResolvedApiConfig;
 	readonly fetchImpl?: typeof fetch;
 	readonly onUnauthorized?: (error: AppApiError) => void;
+}
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+function refreshAccessToken(fetchFn: typeof fetch, config: ResolvedApiConfig): Promise<boolean> {
+	if (refreshInFlight) return refreshInFlight;
+
+	const run = async (): Promise<boolean> => {
+		try {
+			const response = await fetchFn(joinApiUrl(config.apiBaseUrl, '/auth/refresh'), {
+				method: 'POST',
+				headers: { Accept: 'application/json' },
+				credentials: 'include'
+			});
+			if (!response.ok) {
+				clearAccessToken();
+				return false;
+			}
+			const json = (await response.json()) as {
+				data?: { accessToken?: string };
+				accessToken?: string;
+			};
+			const token = json?.data?.accessToken ?? json?.accessToken;
+			if (typeof token !== 'string' || !token) {
+				clearAccessToken();
+				return false;
+			}
+			setAccessToken(token);
+			return true;
+		} catch {
+			return false;
+		}
+	};
+
+	refreshInFlight = withRefreshLock(run).finally(() => {
+		refreshInFlight = null;
+	});
+	return refreshInFlight;
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -185,7 +224,8 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
 		// Strict rule: never auto-retry non-idempotent POST/PATCH/DELETE calls.
 		const maxAttempts =
 			method === 'GET' ? 1 + Math.min(options.retries ?? MAX_GET_RETRIES, 3) : 1;
-
+        		
+		let authRetried = false;
 		for (let attempt = 0; attempt < maxAttempts; attempt++) {
 			const timeoutController = new AbortController();
 			let timedOut = false;
@@ -206,11 +246,11 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
 
 			try {
 				const headers = new Headers(options.headers);
-				if (typeof window !== 'undefined') {
-                    const accessToken = sessionStorage.getItem('vocalis_access_token');
-                    if (accessToken) {
-                        headers.set('Authorization',`Bearer ${accessToken}`);
-					}
+				         if (typeof window !== 'undefined') {
+                    				const accessToken = getAccessToken();
+				if (accessToken) {
+					headers.set('Authorization', `Bearer ${accessToken}`);
+				}
 				}
 				headers.set('Accept', 'application/json');
 
@@ -285,6 +325,13 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
 						continue;
 					}
 					if (parsed.error.category === 'UNAUTHORIZED' && !options.skipAuthHandler) {
+						if (!authRetried) {
+							authRetried = true;
+							if (await refreshAccessToken(fetchFn, config)) {
+								attempt--;
+								continue;
+							}
+						}
 						unauthorizedHandler?.(parsed.error);
 					}
 				}

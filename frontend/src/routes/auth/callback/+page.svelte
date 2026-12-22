@@ -1,66 +1,27 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
+  import { refreshSession } from '#lib/api/auth';
   import { getApiConfig } from '#lib/api/config';
 
   let message = $state('Completing Google sign-in...');
 
   onMount(async () => {
     const config = getApiConfig();
-
-    const params = new URLSearchParams(
-      window.location.hash.slice(1)
-    );
-
-    const accessToken = params.get('access_token');
-
-    // Remove token from the visible URL immediately.
-    window.history.replaceState(
-      {},
-      document.title,
-      window.location.pathname
-    );
-
-    if (!accessToken) {
-      message = 'Google authentication failed. Please try again.';
-      return;
-    }
-
     if (config.configError || config.isMockMode) {
       message = 'Backend configuration is unavailable.';
       return;
     }
 
-    try {
-      sessionStorage.setItem('vocalis_access_token', accessToken);
-
-      const response = await fetch(
-        `${config.apiBaseUrl}/auth/me`,
-        {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            Accept: 'application/json'
-          },
-          credentials: 'include'
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('Unable to verify your session');
-      }
-
-      const payload = await response.json();
-
-      if (payload.success === false) {
-        throw new Error('Unable to verify your session');
-      }
-
-      await goto('/home', { replaceState: true });
-    } catch {
-      sessionStorage.removeItem('vocalis_access_token');
-      message = 'Sign-in failed. Please try again.';
+    // The backend has already set the HttpOnly refresh cookie. Exchange it
+    // for an in-memory access token without exposing tokens in the URL.
+    const result = await refreshSession();
+    if (!result.ok || !result.data.user) {
+      message = 'Google authentication failed. Please try again.';
+      return;
     }
+
+    await goto('/home', { replaceState: true });
   });
 </script>
 

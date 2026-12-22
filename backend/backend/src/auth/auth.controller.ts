@@ -8,6 +8,7 @@ import {
   Req,
   HttpCode,
   HttpStatus,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,9 +17,12 @@ import {
   ApiCookieAuth,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { REFRESH_COOKIE, assertTrustedBrowserOrigin } from './auth.cookies.js';
+import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
+import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { User } from '../db/schema.js';
@@ -32,9 +36,10 @@ import { GoogleOAuthService } from './google-oauth.service.js';
 @Controller('auth')
 export class AuthController {
   constructor(
-  private authService: AuthService,
-  private googleOAuthService: GoogleOAuthService,
-) {}
+    private readonly authService: AuthService,
+    private readonly googleOAuthService: GoogleOAuthService,
+    private readonly configService: ConfigService,
+  ) {}
 
   // GET /api/v1/auth/google
 @Public()
@@ -60,6 +65,7 @@ async googleCallback(
 }
 
   // POST /api/auth/register
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
   @Public()
   @Post('register')
   @ApiOperation({ summary: 'Register a new user' })
@@ -67,15 +73,19 @@ async googleCallback(
     return this.authService.register(dto);
   }
 
-  // GET /api/v1/auth/verify-email?token=...
+  // POST /api/v1/auth/verify-email  { token, password }
+  @Throttle({ default: { ttl: 60000, limit: 10 } })
   @Public()
-  @Get('verify-email')
-  @ApiOperation({ summary: 'Verify email address and auto-login' })
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Verify email address (needs the sign-up password) and auto-login',
+  })
   async verifyEmail(
-    @Query('token') token: string,
+    @Body() dto: VerifyEmailDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.authService.verifyEmail(token, res);
+    return this.authService.verifyEmail(dto.token, dto.password, res);
   }
 
   @Throttle({ default: { ttl: 60000, limit: 3 } })
@@ -110,21 +120,33 @@ async googleCallback(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
+    try {
+      assertTrustedBrowserOrigin(req.headers.origin, this.configService);
+    } catch {
+      throw new ForbiddenException('Untrusted request origin');
+    }
     const cookies = req.cookies as Record<string, string>;
-    const refreshToken = cookies?.refresh_token;
+    const refreshToken = cookies?.[REFRESH_COOKIE];
     return this.authService.refresh(refreshToken, res);
   }
 
-  // POST /api/auth/logout
+    // POST /api/v1/auth/logout
+  @Public()
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Logout and invalidate refresh token' })
   async logout(
-    @CurrentUser() user: User,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.authService.logout(user.id, res);
+    try {
+      assertTrustedBrowserOrigin(req.headers.origin, this.configService);
+    } catch {
+      throw new ForbiddenException('Untrusted request origin');
+    }
+    const cookies = req.cookies as Record<string, string> | undefined;
+    return this.authService.logout(cookies?.[REFRESH_COOKIE], res);
   }
 
   // GET /api/auth/me

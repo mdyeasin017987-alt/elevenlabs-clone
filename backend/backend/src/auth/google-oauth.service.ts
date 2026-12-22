@@ -1,45 +1,43 @@
 // backend/backend/src/auth/google-oauth.service.ts
-
 import {
   Injectable,
+  Logger,
   UnauthorizedException,
   ConflictException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { UsersService } from '../users/users.service.js';
+import { AuthService } from './auth.service.js';
+import {
+  GOOGLE_STATE_COOKIE,
+  baseCookieOptions,
+  oauthStateCookieOptions,
+} from './auth.cookies.js';
 
 @Injectable()
 export class GoogleOAuthService {
-  constructor(
+  private readonly logger = new Logger(GoogleOAuthService.name);
+
+    constructor(
     private readonly config: ConfigService,
-    private readonly jwt: JwtService,
     private readonly users: UsersService,
+    private readonly auth: AuthService,
   ) {}
 
-  private get isProduction(): boolean {
-    return this.config.get('NODE_ENV') === 'production';
-  }
-
-  private cookieOptions() {
-    return {
-      httpOnly: true,
-      secure: this.isProduction,
-      sameSite: 'lax' as const,
-      path: '/api/v1/auth',
-    };
-  }
-
   start(res: Response): void {
+    if (
+      !this.config.get<string>('GOOGLE_CLIENT_ID') ||
+      !this.config.get<string>('GOOGLE_CLIENT_SECRET')
+    ) {
+      throw new ServiceUnavailableException('Google sign-in is not configured');
+    }
+
     const state = randomBytes(32).toString('hex');
 
-    res.cookie('google_oauth_state', state, {
-      ...this.cookieOptions(),
-      maxAge: 10 * 60 * 1000,
-    });
-
+    res.cookie(GOOGLE_STATE_COOKIE, state, oauthStateCookieOptions(this.config));
     const params = new URLSearchParams({
       client_id: this.config.getOrThrow<string>('GOOGLE_CLIENT_ID'),
       redirect_uri: this.config.getOrThrow<string>('GOOGLE_CALLBACK_URL'),
@@ -59,12 +57,12 @@ export class GoogleOAuthService {
     res: Response,
     code: string,
     returnedState: string,
-  ): Promise<void> {
-    const storedState = req.cookies?.google_oauth_state as
+  ): Promise<void> {    
+    const storedState = req.cookies?.[GOOGLE_STATE_COOKIE] as
       | string
       | undefined;
 
-    res.clearCookie('google_oauth_state', this.cookieOptions());
+    res.clearCookie(GOOGLE_STATE_COOKIE, baseCookieOptions(this.config));
 
     try {
       if (
@@ -90,6 +88,7 @@ export class GoogleOAuthService {
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
           },
+          signal: AbortSignal.timeout(10_000),
           body: new URLSearchParams({
             code,
             client_id: this.config.getOrThrow<string>('GOOGLE_CLIENT_ID'),
@@ -122,6 +121,7 @@ export class GoogleOAuthService {
           headers: {
             Authorization: `Bearer ${tokenData.access_token}`,
           },
+          signal: AbortSignal.timeout(10_000),
         },
       );
 
@@ -187,42 +187,16 @@ export class GoogleOAuthService {
         throw new UnauthorizedException('Unable to resolve user account');
       }
 
-      const payload = {
-        sub: user.id,
-        email: user.email,
-        role: user.role,
-      };
-
-      const accessToken = await this.jwt.signAsync(payload, {
-        secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
-        expiresIn: this.config.get('JWT_ACCESS_EXPIRES_IN', '15m'),
-      });
-
-      const refreshToken = await this.jwt.signAsync(payload, {
-        secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
-        expiresIn: this.config.get('JWT_REFRESH_EXPIRES_IN', '7d'),
-      });
-
-      const bcrypt = await import('bcryptjs');
-      const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
-
-      await this.users.update(user.id, { refreshTokenHash });
-
-      res.cookie('refresh_token', refreshToken, {
-        httpOnly: true,
-        secure: this.isProduction,
-        sameSite: 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-        path: '/api/v1/auth',
-      });
-
+      await this.auth.createSession(user, res);
+      
       const frontendUrl =
         this.config.getOrThrow<string>('FRONTEND_URL').replace(/\/$/, '');
 
-      res.redirect(
-        `${frontendUrl}/auth/callback#access_token=${encodeURIComponent(accessToken)}`,
-      );
+      // The refresh token is delivered only as an HttpOnly cookie. The callback
+      // page obtains a short-lived access token through POST /auth/refresh.
+      res.redirect(`${frontendUrl}/auth/callback`);
     } catch (error) {
+      this.logger.error('Google OAuth failed', error instanceof Error ? error.stack : String(error));
       const frontendUrl =
         this.config.getOrThrow<string>('FRONTEND_URL').replace(/\/$/, '');
 

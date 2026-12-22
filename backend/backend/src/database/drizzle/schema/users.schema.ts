@@ -1,5 +1,6 @@
 import {
   boolean,
+  integer,
   pgEnum,
   pgTable,
   uuid,
@@ -35,6 +36,7 @@ export const users = pgTable('users', {
   resetToken: text('reset_token'),
   resetTokenExpiresAt: timestamp('reset_token_expires_at'),
   refreshTokenHash: text('refresh_token_hash'),
+  tokenVersion: integer('token_version').notNull().default(0),
 
   createdAt: timestamp('created_at', {
     withTimezone: true,

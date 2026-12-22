@@ -3,6 +3,7 @@ import {
 	authUserSchema,
 	messageResponseSchema
 } from '#lib/schemas/index.js';
+import { clearAccessToken, setAccessToken, withRefreshLock } from './token';
 import type {
 	AuthSessionResult,
 	AuthUser,
@@ -38,9 +39,9 @@ export async function login(
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
 	});
-	if (result.ok && result.data.accessToken && typeof window !== 'undefined') {
-		sessionStorage.setItem('vocalis_access_token', result.data.accessToken);
-	}
+		if (result.ok && result.data.accessToken) {
+		setAccessToken(result.data.accessToken);
+	    }
 	return result;
 }
 
@@ -70,12 +71,12 @@ export async function logout(ctx?: CallContext): Promise<Result<MessageResult>> 
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
 	});
-	if (typeof window !== 'undefined') sessionStorage.removeItem('vocalis_access_token');
+	if (typeof window !== 'undefined') clearAccessToken();
 	return result;
 }
 
 export async function refreshSession(ctx?: CallContext): Promise<Result<AuthSessionResult>> {
-	const result = await apiClient.request({
+	const result = await withRefreshLock(() => apiClient.request({
 		method: 'POST',
 		path: '/auth/refresh',
 		schema: authSessionSchema,
@@ -83,9 +84,9 @@ export async function refreshSession(ctx?: CallContext): Promise<Result<AuthSess
 		signal: ctx?.signal,
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
-	});
-	if (result.ok && result.data.accessToken && typeof window !== 'undefined') {
-		sessionStorage.setItem('vocalis_access_token', result.data.accessToken);
+	}));
+	if (result.ok && result.data.accessToken) {
+		setAccessToken(result.data.accessToken);
 	}
 	return result;
 }
@@ -103,7 +104,8 @@ export async function getCurrentSession(ctx?: CallContext): Promise<Result<AuthS
 	});
 
 	if (!result.ok && result.error.category === 'UNAUTHORIZED') {
-		if (typeof window !== 'undefined') sessionStorage.removeItem('vocalis_access_token');
+		if (typeof window !== 'undefined') clearAccessToken();
+		
 		return { ok: true, data: { user: null } };
 	}
 
@@ -145,9 +147,9 @@ export async function verifyEmail(
 	ctx?: CallContext
 ): Promise<Result<MessageResult>> {
 	return apiClient.request({
-		method: 'GET',
+		method: 'POST',
 		path: '/auth/verify-email',
-		query: { token: input.token },
+		body: input,
 		schema: messageResponseSchema,
 		skipAuthHandler: true,
 		signal: ctx?.signal,

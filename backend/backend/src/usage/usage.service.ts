@@ -21,11 +21,15 @@ export class UsageService {
     private modelsService: ModelsService,
   ) {}
 
-  async getSummary(userId: string) {
+  async getSummary(
+    userId: string,
+    // transaction-এর ভেতর থেকে ডাকলে একই connection ব্যবহার হবে
+    db: Pick<DatabaseService['db'], 'select'> = this.database.db,
+  ) {
     const { start, reset } = this.currentPeriod();
 
     // Net credits spent this month (negative deltas = spending, refunds are positive).
-    const [spent] = await this.database.db
+    const [spent] = await db
       .select({ net: sum(usageLedger.creditsDelta) })
       .from(usageLedger)
       .where(
@@ -36,7 +40,7 @@ export class UsageService {
         ),
       );
 
-    const [granted] = await this.database.db
+    const [granted] = await db
       .select({ total: sum(usageLedger.creditsDelta) })
       .from(usageLedger)
       .where(
@@ -47,7 +51,7 @@ export class UsageService {
         ),
       );
 
-    const [chars] = await this.database.db
+    const [chars] = await db
       .select({ total: sum(usageLedger.characters) })
       .from(usageLedger)
       .where(
@@ -60,7 +64,7 @@ export class UsageService {
       );
 
     // Generations still running are "pending": reserved but not yet charged.
-    const [pending] = await this.database.db
+    const [pending] = await db
       .select({
         total: sql<string>`coalesce(sum(char_length(${ttsGenerations.text})), 0)`,
       })

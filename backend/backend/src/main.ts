@@ -4,13 +4,19 @@ import { ConfigService } from '@nestjs/config';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+async function bootstrap() {  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
+
+  const trustProxy = config.get<string>('TRUST_PROXY');
+  if (trustProxy === 'true') app.set('trust proxy', true);
+  else if (trustProxy && /^\d+$/.test(trustProxy)) app.set('trust proxy', Number(trustProxy));
+  else if (trustProxy) app.set('trust proxy', trustProxy);
+  else if (config.get<string>('NODE_ENV') === 'production') app.set('trust proxy', 1);
 
   app.setGlobalPrefix('api/v1');
   app.enableShutdownHooks();
