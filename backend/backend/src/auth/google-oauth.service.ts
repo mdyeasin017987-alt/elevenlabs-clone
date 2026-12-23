@@ -148,12 +148,25 @@ export class GoogleOAuthService {
       let user = await this.users.findByGoogleId(profile.id);
 
       if (user) {
-        if (user.email !== email) {
-          throw new UnauthorizedException(
-            'Google account email does not match linked account',
-          );
-        }
-      } else {
+  if (user.googleId && user.googleId !== profile.id) {
+    throw new ConflictException(
+      'This account is already linked to another Google account',
+    );
+  }
+
+  user = await this.users.update(user.id, {
+    googleId: profile.id,
+    // verify না করা account হলে আগের password ও token বাতিল
+    ...(!user.isVerified && {
+      isVerified: true,
+      passwordHash: null,
+      verificationToken: null,
+      verificationTokenExpiresAt: null,
+      refreshTokenHash: null,
+      tokenVersion: user.tokenVersion + 1,
+    }),
+  });
+} else {
         user = await this.users.findByEmail(email);
 
         if (user) {

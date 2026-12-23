@@ -42,35 +42,40 @@ export interface ApiClientDependencies {
 	readonly onUnauthorized?: (error: AppApiError) => void;
 }
 
-let refreshInFlight: Promise<boolean> | null = null;
+type RefreshOutcome = 'ok' | 'expired' | 'unavailable';
 
-function refreshAccessToken(fetchFn: typeof fetch, config: ResolvedApiConfig): Promise<boolean> {
+let refreshInFlight: Promise<RefreshOutcome> | null = null;
+
+function refreshAccessToken(
+	fetchFn: typeof fetch,
+	config: ResolvedApiConfig
+): Promise<RefreshOutcome> {
 	if (refreshInFlight) return refreshInFlight;
 
-	const run = async (): Promise<boolean> => {
+	const run = async (): Promise<RefreshOutcome> => {
 		try {
 			const response = await fetchFn(joinApiUrl(config.apiBaseUrl, '/auth/refresh'), {
 				method: 'POST',
 				headers: { Accept: 'application/json' },
 				credentials: 'include'
 			});
-			if (!response.ok) {
+			if (response.status === 401) {
 				clearAccessToken();
-				return false;
+				return 'expired';
 			}
+			if (!response.ok) return 'unavailable';
+
 			const json = (await response.json()) as {
 				data?: { accessToken?: string };
 				accessToken?: string;
 			};
 			const token = json?.data?.accessToken ?? json?.accessToken;
-			if (typeof token !== 'string' || !token) {
-				clearAccessToken();
-				return false;
-			}
+			if (typeof token !== 'string' || !token) return 'unavailable';
+
 			setAccessToken(token);
-			return true;
+			return 'ok';
 		} catch {
-			return false;
+			return 'unavailable';
 		}
 	};
 
@@ -79,7 +84,6 @@ function refreshAccessToken(fetchFn: typeof fetch, config: ResolvedApiConfig): P
 	});
 	return refreshInFlight;
 }
-
 const DEFAULT_TIMEOUT_MS = 15_000;
 const MAX_GET_RETRIES = 2;
 
@@ -326,12 +330,16 @@ export function createApiClient(deps: ApiClientDependencies = {}) {
 					}
 					if (parsed.error.category === 'UNAUTHORIZED' && !options.skipAuthHandler) {
 						if (!authRetried) {
-							authRetried = true;
-							if (await refreshAccessToken(fetchFn, config)) {
-								attempt--;
-								continue;
-							}
-						}
+	authRetried = true;
+	const outcome = await refreshAccessToken(fetchFn, config);
+	if (outcome === 'ok') {
+		attempt--;
+		continue;
+	}
+	if (outcome === 'unavailable') {
+		return err(createApiError({ category: 'NETWORK_ERROR' }));
+	}
+}
 						unauthorizedHandler?.(parsed.error);
 					}
 				}
