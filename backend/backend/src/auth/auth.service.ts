@@ -209,7 +209,11 @@ export class AuthService {
           { secret: this.configService.get('JWT_REFRESH_SECRET') },
         );
         const user = await this.usersService.findById(payload.sub);
-        if (user && (payload.tokenVersion ?? 0) === user.tokenVersion) {
+        if (
+  user?.refreshTokenHash &&
+  (payload.tokenVersion ?? 0) === user.tokenVersion &&
+  safeEqual(sha256(refreshToken), user.refreshTokenHash)
+) {
           await this.usersService.update(user.id, {
             refreshTokenHash: null,
             tokenVersion: user.tokenVersion + 1,
