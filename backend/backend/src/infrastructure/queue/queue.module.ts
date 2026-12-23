@@ -7,5 +7,6 @@ import { QUEUE} from './constants/queue.constants.ts
   imports: [
     BullModule.registerQueue({ name:QUEUE.AUDIO }),
   ],
+  exports : [BullModule],
 })
 export class QueueModule {}
