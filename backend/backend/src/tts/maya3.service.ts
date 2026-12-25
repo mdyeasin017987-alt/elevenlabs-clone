@@ -19,6 +19,8 @@ export interface SynthesizeParams {
 export class Maya3Service {
   private readonly logger = new Logger(Maya3Service.name);
 
+  private readonly maxAudioBytes = 50 * 1024 * 1024;
+
   constructor(
     private readonly configService: ConfigService,
   ) {}
@@ -28,7 +30,6 @@ export class Maya3Service {
     language,
     voice,
   }: SynthesizeParams): Promise<Buffer> {
-
     const baseUrl = this.configService
       .get<string>('MAYA3_URL')
       ?.replace(/\/+$/, '');
@@ -44,55 +45,51 @@ export class Maya3Service {
     }
 
     const timeoutMs =
-      Number(
-        this.configService.get('MAYA3_TIMEOUT_MS'),
-      ) || 10 * 60 * 1000;
+      Number(this.configService.get('MAYA3_TIMEOUT_MS')) ||
+      10 * 60 * 1000;
 
     let response: Response;
 
+    // 1. Request Maya3
     try {
-      response = await fetch(`${baseUrl}/generate`, {
+      response = await fetch(baseUrl, {
         method: 'POST',
-
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiToken}`,
         },
-
         body: JSON.stringify({
           text,
           lang: language,
           voice,
         }),
-
         signal: AbortSignal.timeout(timeoutMs),
       });
-
     } catch (error) {
+      this.logger.error(
+        'Maya3 connection failed',
+        error instanceof Error ? error.stack : undefined,
+      );
 
       if (
         error instanceof Error &&
-        error.name === 'TimeoutError'
+        (error.name === 'TimeoutError' ||
+          error.name === 'AbortError')
       ) {
-        this.logger.warn('Maya3 request timed out');
-
         throw new GatewayTimeoutException(
           'Maya3 generation timed out',
         );
       }
 
-      this.logger.error(
-        'Could not connect to Maya3',
-      );
-
       throw new BadGatewayException(
-        'Could not reach Maya3 inference server',
+        'Unable to connect to Maya3',
       );
     }
 
+    // 2. Check HTTP response
     if (!response.ok) {
       this.logger.error(
-        `Maya3 HTTP error: ${response.status}`,
+        `Maya3 returned HTTP ${response.status}`,
       );
 
       throw new BadGatewayException(
@@ -100,44 +97,93 @@ export class Maya3Service {
       );
     }
 
+    // 3. Validate content type
+    const contentType = response.headers
+      .get('content-type')
+      ?.split(';')[0]
+      .trim()
+      .toLowerCase();
+
+    if (
+      contentType &&
+      contentType !== 'audio/wav' &&
+      contentType !== 'audio/x-wav' &&
+      contentType !== 'application/octet-stream'
+    ) {
+      throw new BadGatewayException(
+        `Maya3 returned unsupported content type: ${contentType}`,
+      );
+    }
+
+    // 4. Check content length
     const contentLength = Number(
       response.headers.get('content-length'),
     );
 
-    const maxAudioBytes =
-      50 * 1024 * 1024;
-
     if (
       Number.isFinite(contentLength) &&
-      contentLength > maxAudioBytes
+      contentLength > this.maxAudioBytes
     ) {
       throw new BadGatewayException(
-        'Audio exceeds maximum size',
+        'Maya3 audio exceeds maximum allowed size',
       );
     }
 
-    const audio = Buffer.from(
-      await response.arrayBuffer(),
-    );
+    // 5. Download audio
+    let audio: Buffer;
 
-    if (audio.length > maxAudioBytes) {
+    try {
+      audio = Buffer.from(await response.arrayBuffer());
+    } catch (error) {
+      this.logger.error(
+        'Failed to download Maya3 audio',
+        error instanceof Error ? error.stack : undefined,
+      );
+
+      if (
+        error instanceof Error &&
+        (error.name === 'TimeoutError' ||
+          error.name === 'AbortError')
+      ) {
+        throw new GatewayTimeoutException(
+          'Maya3 generation timed out',
+        );
+      }
+
       throw new BadGatewayException(
-        'Audio exceeds maximum size',
+        'Failed to download Maya3 audio',
       );
     }
 
+    // 6. Validate audio size
+    if (audio.length > this.maxAudioBytes) {
+      throw new BadGatewayException(
+        'Maya3 audio exceeds maximum allowed size',
+      );
+    }
+
+    // 7. Validate empty audio
+    if (audio.length === 0) {
+      throw new BadGatewayException(
+        'Maya3 returned empty audio',
+      );
+    }
+
+    // 8. Validate WAV header
     const isWav =
       audio.length > 44 &&
       audio.toString('ascii', 0, 4) === 'RIFF' &&
       audio.toString('ascii', 8, 12) === 'WAVE';
 
     if (!isWav) {
-      this.logger.error('Invalid WAV response from Maya3');
-
       throw new BadGatewayException(
-        'Maya3 returned invalid audio',
+        'Maya3 returned invalid WAV audio',
       );
     }
+
+    this.logger.log(
+      `Maya3 audio generated successfully (${audio.length} bytes)`,
+    );
 
     return audio;
   }
