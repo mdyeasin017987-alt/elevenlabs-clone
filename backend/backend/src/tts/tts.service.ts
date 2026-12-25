@@ -5,9 +5,13 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { InjectQueue } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
 import { and, eq, inArray, lt, sql } from 'drizzle-orm';
+
 import { DatabaseService } from '../database/database.service.js';
 import { ttsGenerations, usageLedger } from '../db/schema.js';
 import type { TtsGeneration, User } from '../db/schema.js';
@@ -20,23 +24,35 @@ import { AudioStorageService } from './audio-storage.service.js';
 import { getWavDurationSeconds } from './wav.util.js';
 import type { CreateTtsGenerationDto } from './dto/create-tts-generation.dto.js';
 
+const TTS_QUEUE_NAME = 'audio';
+const TTS_GENERATE_JOB = 'generate-audio';
+
+interface GenerateTtsJobData {
+  generationId: string;
+}
+
 @Injectable()
 export class TtsService {
   private readonly logger = new Logger(TtsService.name);
 
   constructor(
     private readonly database: DatabaseService,
-    private configService: ConfigService,
-    private modelsService: ModelsService,
-    private voicesService: VoicesService,
-    private usageService: UsageService,
-    private maya3Service: Maya3Service,
-    private fishAudioService: FishAudioService,
-    private audioStorage: AudioStorageService,
+    private readonly configService: ConfigService,
+    private readonly modelsService: ModelsService,
+    private readonly voicesService: VoicesService,
+    private readonly usageService: UsageService,
+    private readonly maya3Service: Maya3Service,
+    private readonly fishAudioService: FishAudioService,
+    private readonly audioStorage: AudioStorageService,
+    @InjectQueue(TTS_QUEUE_NAME)
+    private readonly ttsQueue: Queue<GenerateTtsJobData>,
   ) {}
 
+  /**
+   * Creates a generation record and enqueues it.
+   * Credits are reserved by queued/processing rows and charged only after success.
+   */
   async create(user: User, dto: CreateTtsGenerationDto) {
-    // Same key sent twice (double click, retry) -> return the first result.
     if (dto.idempotencyKey) {
       const existing = await this.database.db.query.ttsGenerations.findFirst({
         where: and(
@@ -45,7 +61,12 @@ export class TtsService {
         ),
       });
 
-      if (existing) return this.toResponse(existing);
+      if (existing) {
+        if (existing.status === 'queued') {
+          await this.enqueueGeneration(existing.id);
+        }
+        return this.toResponse(existing);
+      }
     }
 
     const model = this.modelsService.findOne(dto.modelId);
@@ -84,13 +105,11 @@ export class TtsService {
       );
     }
 
-    // Serialize each user's reservation check + pending-row insert. This prevents
-    // two concurrent requests from both spending the same remaining credits.
     const reservation = await this.database.db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`);
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`,
+      );
 
-      // Recheck the idempotency key while holding the per-user lock. The
-      // earlier lookup is only a fast path; concurrent retries can pass it.
       if (dto.idempotencyKey) {
         const [existing] = await tx
           .select()
@@ -102,23 +121,29 @@ export class TtsService {
             ),
           )
           .limit(1);
-        if (existing) return { generation: existing, created: false };
+
+        if (existing) {
+          return { generation: existing, created: false };
+        }
       }
 
-      // server বন্ধ হয়ে আটকে থাকা পুরনো row গুলোর credit ছেড়ে দাও
+      // Release stale reservations left by a crashed worker/server.
       await tx
         .update(ttsGenerations)
         .set({
           status: 'failed',
-          errorCode: 'GENERATION_FAILED',
-          errorMessage: 'Generation was interrupted',
+          errorCode: 'GENERATION_INTERRUPTED',
+          errorMessage: 'Generation was interrupted. Please try again.',
           updatedAt: new Date(),
         })
         .where(
           and(
             eq(ttsGenerations.userId, user.id),
             inArray(ttsGenerations.status, ['queued', 'processing']),
-            lt(ttsGenerations.updatedAt, new Date(Date.now() - 30 * 60_000)),
+            lt(
+              ttsGenerations.updatedAt,
+              new Date(Date.now() - 30 * 60_000),
+            ),
           ),
         );
 
@@ -143,19 +168,88 @@ export class TtsService {
           modelName: model.name,
           languageCode: dto.languageCode,
           outputFormat: dto.outputFormat,
-          status: 'processing',
+          status: 'queued',
           settings: dto.settings ?? null,
           idempotencyKey: dto.idempotencyKey ?? null,
         })
         .returning();
+
       return { generation: created, created: true };
     });
 
-    if (!reservation.created) return this.toResponse(reservation.generation);
+    if (!reservation.created) {
+      if (reservation.generation.status === 'queued') {
+        await this.enqueueGeneration(reservation.generation.id);
+      }
+      return this.toResponse(reservation.generation);
+    }
 
-    const finished = await this.runGeneration(reservation.generation, voice.id);
+    try {
+      await this.enqueueGeneration(reservation.generation.id);
+    } catch (error) {
+      this.logger.error(
+        `Could not enqueue TTS generation ${reservation.generation.id}`,
+        error instanceof Error ? error.stack : String(error),
+      );
 
-    return this.toResponse(finished);
+      await this.database.db
+        .update(ttsGenerations)
+        .set({
+          status: 'failed',
+          errorCode: 'QUEUE_UNAVAILABLE',
+          errorMessage:
+            'The generation queue is temporarily unavailable. Please try again.',
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(ttsGenerations.id, reservation.generation.id),
+            eq(ttsGenerations.status, 'queued'),
+          ),
+        );
+
+      throw new ServiceUnavailableException(
+        'The generation queue is temporarily unavailable. Please try again.',
+      );
+    }
+
+    return this.toResponse(reservation.generation);
+  }
+
+  /**
+   * Called by the BullMQ processor.
+   * The conditional update prevents two workers from claiming the same row.
+   */
+  async processGeneration(generationId: string): Promise<void> {
+    const [generation] = await this.database.db
+      .select()
+      .from(ttsGenerations)
+      .where(eq(ttsGenerations.id, generationId))
+      .limit(1);
+
+    if (!generation || generation.status !== 'queued') {
+      return;
+    }
+
+    const [claimed] = await this.database.db
+      .update(ttsGenerations)
+      .set({
+        status: 'processing',
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(ttsGenerations.id, generationId),
+          eq(ttsGenerations.status, 'queued'),
+        ),
+      )
+      .returning();
+
+    if (!claimed) {
+      return;
+    }
+
+    await this.runGeneration(claimed);
   }
 
   async findOne(userId: string, id: string) {
@@ -166,18 +260,21 @@ export class TtsService {
     const generation = await this.findOwned(userId, id);
 
     if (generation.status !== 'completed' || !generation.audioPath) {
-      throw new NotFoundException('Audio is not available for this generation');
+      throw new NotFoundException(
+        'Audio is not available for this generation',
+      );
     }
 
     return this.buildAudioAsset(generation);
   }
 
-  /** Streams the generated audio file (the URL given in `audio.url`). */
   async openAudioFile(userId: string, id: string) {
     const generation = await this.findOwned(userId, id);
 
     if (generation.status !== 'completed' || !generation.audioPath) {
-      throw new NotFoundException('Audio is not available for this generation');
+      throw new NotFoundException(
+        'Audio is not available for this generation',
+      );
     }
 
     try {
@@ -199,10 +296,12 @@ export class TtsService {
   async cancel(userId: string, id: string) {
     await this.findOwned(userId, id);
 
-    // Only a generation that is still waiting/running can be cancelled.
     const [cancelled] = await this.database.db
       .update(ttsGenerations)
-      .set({ status: 'cancelled', updatedAt: new Date() })
+      .set({
+        status: 'cancelled',
+        updatedAt: new Date(),
+      })
       .where(
         and(
           eq(ttsGenerations.id, id),
@@ -212,40 +311,83 @@ export class TtsService {
       )
       .returning();
 
-    return this.toResponse(cancelled ?? (await this.findOwned(userId, id)));
+    if (cancelled) {
+      try {
+        const job = await this.ttsQueue.getJob(id);
+        if (job) {
+          const state = await job.getState();
+          if (
+            state === 'waiting' ||
+            state === 'delayed' ||
+            state === 'paused'
+          ) {
+            await job.remove();
+          }
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Could not remove cancelled TTS job ${id} from the queue`,
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+    }
+
+    return this.toResponse(
+      cancelled ?? (await this.findOwned(userId, id)),
+    );
   }
 
-  // -------------------------------------------------------------------------
+  private async enqueueGeneration(generationId: string): Promise<void> {
+    await this.ttsQueue.add(
+      TTS_GENERATE_JOB,
+      { generationId },
+      {
+        jobId: generationId,
+        attempts: 1,
+        removeOnComplete: { age: 24 * 60 * 60 },
+        removeOnFail: { age: 7 * 24 * 60 * 60 },
+      },
+    );
+  }
 
-  /** Calls the selected provider, stores the audio, charges credits. Never throws: failures
-   *  are saved on the row so the user can see them in their history. */
-  private async runGeneration(generation: TtsGeneration, voiceId: string) {
+  /**
+   * Generates audio and atomically completes + charges the generation.
+   * Failures are stored on the generation row and are not charged.
+   */
+  private async runGeneration(generation: TtsGeneration): Promise<void> {
+    let audioPath: string | null = null;
+
     try {
       const language = generation.languageCode.split('-')[0].toLowerCase();
+
       const audio =
         generation.modelId === 'fish-s3-pro'
           ? await this.fishAudioService.synthesize({
               text: generation.text,
               language,
-              voiceId,
+              voiceId: generation.voiceId,
               format: generation.outputFormat as 'mp3' | 'wav' | 'pcm',
             })
           : await this.maya3Service.synthesize({
               text: generation.text,
               language,
-              voice: this.voicesService.getEngineVoice(voiceId),
+              voice: this.voicesService.getEngineVoice(generation.voiceId),
             });
 
-      const extension = generation.outputFormat === 'pcm' ? 'pcm' : generation.outputFormat;
-      const audioPath = await this.audioStorage.save(
+      const extension =
+        generation.outputFormat === 'pcm'
+          ? 'pcm'
+          : generation.outputFormat;
+
+      audioPath = await this.audioStorage.save(
         generation.userId,
         generation.id,
         audio,
         extension,
       );
 
-      const done = await this.database.db.transaction(async (tx) => {
-        const [completed] = await tx
+      const completed = await this.database.db.transaction(async (tx) => {
+        const [row] = await tx
           .update(ttsGenerations)
           .set({
             status: 'completed',
@@ -267,10 +409,10 @@ export class TtsService {
           )
           .returning();
 
-        if (!completed) return null;
+        if (!row) {
+          return null;
+        }
 
-        // Completion and charge commit together: no uncharged completed audio
-        // and no charge for a cancelled/failed generation.
         await tx.insert(usageLedger).values({
           userId: generation.userId,
           generationId: generation.id,
@@ -280,29 +422,46 @@ export class TtsService {
           characters: generation.text.length,
           description: `Generated "${generation.title ?? this.previewOf(generation.text)}" with ${generation.voiceName}`,
         });
-        return completed;
+
+        return row;
       });
 
-      if (!done) {
-        // The user cancelled while the engine was working: drop the audio, charge nothing.
+      if (!completed) {
+        // The generation was cancelled while the provider was working.
         await this.audioStorage.remove(audioPath);
-        return this.findOwned(generation.userId, generation.id);
+        return;
       }
 
-      return done;
+      this.logger.log(`TTS generation completed: ${generation.id}`);
     } catch (error) {
-      this.logger.error(`Generation ${generation.id} failed`, error);
+      this.logger.error(
+        `TTS generation failed: ${generation.id}`,
+        error instanceof Error ? error.stack : String(error),
+      );
 
-      // HttpExceptions come from Maya3Service and carry a safe, readable message.
+      if (audioPath) {
+        try {
+          await this.audioStorage.remove(audioPath);
+        } catch (cleanupError) {
+          this.logger.warn(
+            `Could not remove incomplete audio for ${generation.id}`,
+            cleanupError instanceof Error
+              ? cleanupError.message
+              : String(cleanupError),
+          );
+        }
+      }
+
       const known = error instanceof HttpException ? error : null;
 
-      const [failed] =       await this.database.db
+      await this.database.db
         .update(ttsGenerations)
         .set({
           status: 'failed',
           errorCode: known ? 'ENGINE_ERROR' : 'GENERATION_FAILED',
           errorMessage:
-            known?.message ?? 'Something went wrong while generating the audio',
+            known?.message ??
+            'Something went wrong while generating the audio',
           updatedAt: new Date(),
         })
         .where(
@@ -310,20 +469,21 @@ export class TtsService {
             eq(ttsGenerations.id, generation.id),
             eq(ttsGenerations.status, 'processing'),
           ),
-        )
-        .returning();
-
-      return failed ?? (await this.findOwned(generation.userId, generation.id));
+        );
     }
   }
 
   private async findOwned(userId: string, id: string) {
     const generation = await this.database.db.query.ttsGenerations.findFirst({
-      where: and(eq(ttsGenerations.id, id), eq(ttsGenerations.userId, userId)),
+      where: and(
+        eq(ttsGenerations.id, id),
+        eq(ttsGenerations.userId, userId),
+      ),
     });
 
-    // Same answer for "does not exist" and "belongs to someone else".
-    if (!generation) throw new NotFoundException('Generation not found');
+    if (!generation) {
+      throw new NotFoundException('Generation not found');
+    }
 
     return generation;
   }
@@ -344,7 +504,10 @@ export class TtsService {
       status: row.status,
       progressPercent: completed ? 100 : undefined,
       estimatedDurationSeconds: row.durationSeconds ?? undefined,
-      audio: completed && row.audioPath ? this.buildAudioAsset(row) : undefined,
+      audio:
+        completed && row.audioPath
+          ? this.buildAudioAsset(row)
+          : undefined,
       usage: completed
         ? {
             characters: row.text.length,
@@ -375,7 +538,6 @@ export class TtsService {
     };
   }
 
-  /** Public address of the (authenticated) file endpoint. */
   audioUrl(id: string): string {
     const base =
       this.configService.get<string>('API_PUBLIC_URL') ??
@@ -392,7 +554,8 @@ export class TtsService {
   }
 
   private filenameFor(row: TtsGeneration): string {
-    return `speech-${row.id.slice(0, 8)}.${row.outputFormat === 'pcm' ? 'pcm' : row.outputFormat}`;
+    const extension = row.outputFormat === 'pcm' ? 'pcm' : row.outputFormat;
+    return `speech-${row.id.slice(0, 8)}.${extension}`;
   }
 
   private previewOf(text: string): string {

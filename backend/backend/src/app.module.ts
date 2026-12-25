@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { z } from 'zod';
+import { QueueModule } from './infrastructure/queue/queue.module.js';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -23,7 +24,6 @@ import { HealthController } from './health/health.controller.js';
 import { BillingModule } from './billing/billing.module.js';
 import { SentryModule } from '@sentry/nestjs/setup';
 import { BullModule } from '@nestjs/bullmq'
-import { QueueModule } from '../infrastructure/queue/queue.module.ts
 
 const emptyToUndefined = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema);
@@ -59,13 +59,13 @@ const environmentSchema = z.object({
 
 @Module({
   imports: [
-    BullModule.forRoot({
-      connection: {
-        host: "localhost",
-        port: 6379
-      },
-    });
-    QueueModule,
+  BullModule.forRoot({
+  connection: {
+    host: process.env.REDIS_HOST ?? 'localhost',
+    port: Number(process.env.REDIS_PORT ?? 6379),
+    password: process.env.REDIS_PASSWORD || undefined,
+  },
+}),
     ConfigModule.forRoot({
       isGlobal: true,
       validate: (config) => environmentSchema.parse(config),

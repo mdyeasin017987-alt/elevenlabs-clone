@@ -1,12 +1,14 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { QUEUE} from './constants/queue.constants.ts
 
+import { QUEUE } from './queue.constants.js';
 
 @Module({
   imports: [
-    BullModule.registerQueue({ name:QUEUE.AUDIO }),
+    BullModule.registerQueue({
+      name: QUEUE.AUDIO,
+    }),
   ],
-  exports : [BullModule],
+  exports: [BullModule],
 })
 export class QueueModule {}

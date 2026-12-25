@@ -1,93 +1,189 @@
+
 import {
   BadGatewayException,
+  GatewayTimeoutException,
   Injectable,
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+
 import { ConfigService } from '@nestjs/config';
 
 export interface SynthesizeParams {
   text: string;
-  /** Two-letter language code Maya3 expects, e.g. "bn". */
   language: string;
-  /** Maya3 voice name, e.g. "Ahana". */
   voice: string;
 }
 
-/**
- * Talks to the Maya3 inference server deployed with inference/maya3/modal_app.py.
- * Same request that inference/maya3/test_voice.py sends:
- *   POST {MAYA3_URL}/v1/audio/speech  with Modal proxy-auth headers.
- */
 @Injectable()
 export class Maya3Service {
   private readonly logger = new Logger(Maya3Service.name);
 
-  constructor(private configService: ConfigService) {}
+  private readonly maxAudioBytes = 50 * 1024 * 1024;
 
-  async synthesize({ text, language, voice }: SynthesizeParams): Promise<Buffer> {
+  constructor(
+    private readonly configService: ConfigService,
+  ) {}
+
+  async synthesize({
+    text,
+    language,
+    voice,
+  }: SynthesizeParams): Promise<Buffer> {
     const baseUrl = this.configService
       .get<string>('MAYA3_URL')
       ?.replace(/\/+$/, '');
-    const tokenId = this.configService.get<string>('MODAL_PROXY_TOKEN_ID');
-    const tokenSecret = this.configService.get<string>(
-      'MODAL_PROXY_TOKEN_SECRET',
+
+    const apiToken = this.configService.get<string>(
+      'MAYA3_API_TOKEN',
     );
 
-    if (!baseUrl || !tokenId || !tokenSecret) {
+    if (!baseUrl || !apiToken) {
       throw new ServiceUnavailableException(
-        'The speech engine is not configured on the server',
+        'Maya3 configuration is missing',
       );
     }
 
-    // The first request after idle can take minutes while Modal starts the
-    // container and loads the model, so the default timeout is generous.
     const timeoutMs =
-      Number(this.configService.get('MAYA3_TIMEOUT_MS')) || 10 * 60 * 1000;
+      Number(this.configService.get('MAYA3_TIMEOUT_MS')) ||
+      10 * 60 * 1000;
 
     let response: Response;
 
+    // 1. Request Maya3
     try {
-      response = await fetch(`${baseUrl}/v1/audio/speech`, {
+      response = await fetch(baseUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Modal-Key': tokenId,
-          'Modal-Secret': tokenSecret,
+          Authorization: `Bearer ${apiToken}`,
         },
         body: JSON.stringify({
-          model: 'maya3',
-          input: text,
-          language,
+          text,
+          lang: language,
           voice,
-          response_format: 'wav',
-          normalize: true,
         }),
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
-      this.logger.error('Could not reach the Maya3 server', error);
-      throw new BadGatewayException('Could not reach the speech engine');
-    }
+      this.logger.error(
+        'Maya3 connection failed',
+        error instanceof Error ? error.stack : undefined,
+      );
 
-    if (!response.ok) {
-      this.logger.error(`Maya3 server answered HTTP ${response.status}`);
+      if (
+        error instanceof Error &&
+        (error.name === 'TimeoutError' ||
+          error.name === 'AbortError')
+      ) {
+        throw new GatewayTimeoutException(
+          'Maya3 generation timed out',
+        );
+      }
+
       throw new BadGatewayException(
-        `The speech engine failed (HTTP ${response.status})`,
+        'Unable to connect to Maya3',
       );
     }
 
-    const audio = Buffer.from(await response.arrayBuffer());
+    // 2. Check HTTP response
+    if (!response.ok) {
+      this.logger.error(
+        `Maya3 returned HTTP ${response.status}`,
+      );
 
+      throw new BadGatewayException(
+        `Maya3 generation failed (${response.status})`,
+      );
+    }
+
+    // 3. Validate content type
+    const contentType = response.headers
+      .get('content-type')
+      ?.split(';')[0]
+      .trim()
+      .toLowerCase();
+
+    if (
+      contentType &&
+      contentType !== 'audio/wav' &&
+      contentType !== 'audio/x-wav' &&
+      contentType !== 'application/octet-stream'
+    ) {
+      throw new BadGatewayException(
+        `Maya3 returned unsupported content type: ${contentType}`,
+      );
+    }
+
+    // 4. Check content length
+    const contentLength = Number(
+      response.headers.get('content-length'),
+    );
+
+    if (
+      Number.isFinite(contentLength) &&
+      contentLength > this.maxAudioBytes
+    ) {
+      throw new BadGatewayException(
+        'Maya3 audio exceeds maximum allowed size',
+      );
+    }
+
+    // 5. Download audio
+    let audio: Buffer;
+
+    try {
+      audio = Buffer.from(await response.arrayBuffer());
+    } catch (error) {
+      this.logger.error(
+        'Failed to download Maya3 audio',
+        error instanceof Error ? error.stack : undefined,
+      );
+
+      if (
+        error instanceof Error &&
+        (error.name === 'TimeoutError' ||
+          error.name === 'AbortError')
+      ) {
+        throw new GatewayTimeoutException(
+          'Maya3 generation timed out',
+        );
+      }
+
+      throw new BadGatewayException(
+        'Failed to download Maya3 audio',
+      );
+    }
+
+    // 6. Validate audio size
+    if (audio.length > this.maxAudioBytes) {
+      throw new BadGatewayException(
+        'Maya3 audio exceeds maximum allowed size',
+      );
+    }
+
+    // 7. Validate empty audio
+    if (audio.length === 0) {
+      throw new BadGatewayException(
+        'Maya3 returned empty audio',
+      );
+    }
+
+    // 8. Validate WAV header
     const isWav =
-      audio.length > 12 &&
+      audio.length > 44 &&
       audio.toString('ascii', 0, 4) === 'RIFF' &&
       audio.toString('ascii', 8, 12) === 'WAVE';
 
     if (!isWav) {
-      this.logger.error('Maya3 server returned something that is not WAV');
-      throw new BadGatewayException('The speech engine returned invalid audio');
+      throw new BadGatewayException(
+        'Maya3 returned invalid WAV audio',
+      );
     }
+
+    this.logger.log(
+      `Maya3 audio generated successfully (${audio.length} bytes)`,
+    );
 
     return audio;
   }
