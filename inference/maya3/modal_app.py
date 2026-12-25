@@ -6,7 +6,7 @@ import modal
 
 from fastapi import Response, HTTPException, Header
 
-app = modal.App("dohnilabs-maya3")
+app = modal.App("talkingbird-maya3")
 
 # 1. Environment
 image = (
@@ -22,7 +22,7 @@ image = (
 
 # 2. Persistent model cache
 volume = modal.Volume.from_name(
-    "dohnilabs-maya3-cache-v2",
+    "talkingbird-maya3-cache-v2",
     create_if_missing=True,
     version=2,
 )
@@ -39,7 +39,7 @@ volume = modal.Volume.from_name(
         "/root/.cache/huggingface": volume
     },
     secrets=[
-        modal.Secret.from_name("spokesbird-api")
+        modal.Secret.from_name("talkingbirdapi")
     ],
 )
 class Maya3Service:

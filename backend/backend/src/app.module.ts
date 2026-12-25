@@ -59,33 +59,40 @@ const environmentSchema = z.object({
 
 @Module({
   imports: [
-  BullModule.forRoot({
-  connection: {
-    host: process.env.REDIS_HOST ?? 'localhost',
-    port: Number(process.env.REDIS_PORT ?? 6379),
-    password: process.env.REDIS_PASSWORD || undefined,
-  },
-}),
-    ConfigModule.forRoot({
-      isGlobal: true,
-      validate: (config) => environmentSchema.parse(config),
+    // Replace BullModule.forRoot({...}) with:
+    BullModule.forRootAsync({
+      useFactory: () => ({
+        connection: {
+          host: process.env.REDIS_HOST ?? 'nearby-stag-262441.upstash.io',
+          port: Number(process.env.REDIS_PORT ?? 6379),
+          password: process.env.REDIS_PASSWORD || "gQAAAAAABAEpAAIgcDE1ZjNmNDg5ODUwNjM0ODhhOTVlYjE2YTgzMTYyNTBiYg",
+          tls: {},                    // Required by Upstash (fixes ECONNRESET)
+          keepAlive: 10000,           // Keeps idle TCP connections alive
+          maxRetriesPerRequest: null, // Required by BullMQ
+          enableReadyCheck: false,
+        },
+      }),
     }),
-    SentryModule.forRoot(),
-    DatabaseModule,
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 20 }]),
-    JwtModule.register({ global: true }),
-    UsersModule,
-    AuthModule,
-    TasksModule,
-    AdminModule,
-    ModelsModule,
-    VoicesModule,
-    UsageModule,
-    TtsModule,
-    HistoryModule,
-    BillingModule,
+ConfigModule.forRoot({
+  isGlobal: true,
+  validate: (config) => environmentSchema.parse(config),
+}),
+  SentryModule.forRoot(),
+  DatabaseModule,
+  ThrottlerModule.forRoot([{ ttl: 60_000, limit: 20 }]),
+  JwtModule.register({ global: true }),
+  UsersModule,
+  AuthModule,
+  TasksModule,
+  AdminModule,
+  ModelsModule,
+  VoicesModule,
+  UsageModule,
+  TtsModule,
+  HistoryModule,
+  BillingModule,
   ],
-  controllers: [AppController, HealthController],
+controllers: [AppController, HealthController],
   providers: [
     AppService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
@@ -93,4 +100,4 @@ const environmentSchema = z.object({
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
-export class AppModule {}
+export class AppModule { }

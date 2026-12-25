@@ -86,10 +86,11 @@ export class Maya3Service {
       );
     }
 
-    // 2. Check HTTP response
+        // 2. Check HTTP response
     if (!response.ok) {
+      const errorBody = await response.text().catch(() => '');
       this.logger.error(
-        `Maya3 returned HTTP ${response.status}`,
+        `Maya3 returned HTTP ${response.status} for URL: ${baseUrl} | Body: ${errorBody}`,
       );
 
       throw new BadGatewayException(

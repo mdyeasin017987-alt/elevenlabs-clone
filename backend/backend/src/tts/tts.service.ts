@@ -318,8 +318,7 @@ export class TtsService {
           const state = await job.getState();
           if (
             state === 'waiting' ||
-            state === 'delayed' ||
-            state === 'paused'
+            state === 'delayed'
           ) {
             await job.remove();
           }
