@@ -24,7 +24,6 @@ import { HealthController } from './health/health.controller.js';
 import { BillingModule } from './billing/billing.module.js';
 import { SentryModule } from '@sentry/nestjs/setup';
 import { BullModule } from '@nestjs/bullmq'
-import { QueueModule } from '../infrastructure/queue/queue.module.ts
 
 const emptyToUndefined = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema);
