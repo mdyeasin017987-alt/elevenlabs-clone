@@ -9,10 +9,14 @@
 	import { onDestroy } from 'svelte';
 	import { Button } from '#lib/components/ui';
 	import { languages, voiceByName, voices } from '#lib/data/dashboard';
-	import { createTtsGeneration, getTtsGenerationFile } from '#lib/api/tts';
+	import { createTtsGeneration, getTtsGeneration, getTtsGenerationFile } from '#lib/api/tts';
+	import type { TtsGeneration } from '#lib/types/tts';
 
 	const maxCharacters = 2000;
 	const supportedLanguages = ['bn-BD', 'en-US', 'en-GB'];
+	const pollIntervalMs = 2000;
+	const pollLimitMs = 12 * 60_000;
+	let destroyed = false;
 
 	let { selectedVoice = $bindable('Ayesha') }: { selectedVoice?: string } = $props();
 
@@ -26,6 +30,34 @@
 
 	const voice = $derived(voiceByName(selectedVoice));
 	const modelId = $derived(language === 'bn-BD' ? 'maya3' : 'fish-s3-pro');
+
+	/** Asks the backend for the status until the generation is no longer queued or processing. */
+	async function waitForGeneration(first: TtsGeneration): Promise<TtsGeneration | null> {
+		let generation = first;
+		let failures = 0;
+		const deadline = Date.now() + pollLimitMs;
+
+		while (generation.status === 'queued' || generation.status === 'processing') {
+			if (Date.now() > deadline) {
+				message = 'This is taking longer than expected. Please check History later.';
+				return null;
+			}
+
+			await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+			if (destroyed) return null;
+
+			const next = await getTtsGeneration(generation.id);
+			if (next.ok) {
+				generation = next.data;
+				failures = 0;
+			} else if (++failures >= 3) {
+				message = next.error.message;
+				return null;
+			}
+		}
+
+		return generation;
+	}
 
 	async function generate() {
 		if (!text.trim() || generating) return;
@@ -51,15 +83,21 @@
 			return;
 		}
 
-		if (result.data.status !== 'completed' || !result.data.audio) {
-			message = result.data.error?.message ?? 'The speech generation did not complete.';
+		const generation = await waitForGeneration(result.data);
+		if (!generation) {
 			generating = false;
 			return;
 		}
 
-		let nextAudioUrl = result.data.audio.url;
+		if (generation.status !== 'completed' || !generation.audio) {
+			message = generation.error?.message ?? 'The speech generation did not complete.';
+			generating = false;
+			return;
+		}
+
+		let nextAudioUrl = generation.audio.url;
 		if (!nextAudioUrl.startsWith('data:')) {
-			const file = await getTtsGenerationFile(result.data.id, { timeoutMs: 600_000 });
+			const file = await getTtsGenerationFile(generation.id, { timeoutMs: 600_000 });
 			if (!file.ok) {
 				message = file.error.message;
 				generating = false;
@@ -86,6 +124,7 @@
 	}
 
 	onDestroy(() => {
+		destroyed = true;
 		if (audioUrl.startsWith('blob:')) URL.revokeObjectURL(audioUrl);
 	});
 </script>
