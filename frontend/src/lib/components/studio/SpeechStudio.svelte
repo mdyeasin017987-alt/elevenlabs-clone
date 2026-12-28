@@ -7,6 +7,7 @@
 		SlidersHorizontal,
 	} from '@lucide/svelte';
 	import { onDestroy } from 'svelte';
+	import posthog from 'posthog-js';
 	import { Button } from '#lib/components/ui';
 	import { languages, voiceByName, voices } from '#lib/data/dashboard';
 	import { createTtsGeneration, getTtsGeneration, getTtsGenerationFile } from '#lib/api/tts';
@@ -59,10 +60,22 @@
 		return generation;
 	}
 
+	function track(event: string, properties: Record<string, unknown>) {
+		if (posthog.__loaded) posthog.capture(event, properties);
+	}
+
 	async function generate() {
 		if (!text.trim() || generating) return;
 		generating = true;
 		message = '';
+		const outputFormat = modelId === 'maya3' ? 'wav' : 'mp3';
+		const details = {
+			voice: voice.name,
+			model_id: modelId,
+			language_code: language,
+			output_format: outputFormat,
+			character_count: text.trim().length
+		};
 
 		const result = await createTtsGeneration(
 			{
@@ -79,18 +92,21 @@
 
 		if (!result.ok) {
 			message = result.error.message;
+			track('speech_generation_failed', { ...details, stage: 'create' });
 			generating = false;
 			return;
 		}
 
 		const generation = await waitForGeneration(result.data);
 		if (!generation) {
+			track('speech_generation_failed', { ...details, stage: 'poll' });
 			generating = false;
 			return;
 		}
 
 		if (generation.status !== 'completed' || !generation.audio) {
 			message = generation.error?.message ?? 'The speech generation did not complete.';
+			track('speech_generation_failed', { ...details, stage: 'generation', status: generation.status });
 			generating = false;
 			return;
 		}
@@ -100,6 +116,7 @@
 			const file = await getTtsGenerationFile(generation.id, { timeoutMs: 600_000 });
 			if (!file.ok) {
 				message = file.error.message;
+				track('speech_generation_failed', { ...details, stage: 'fetch_audio' });
 				generating = false;
 				return;
 			}
@@ -108,6 +125,7 @@
 
 		if (audioUrl.startsWith('blob:')) URL.revokeObjectURL(audioUrl);
 		audioUrl = nextAudioUrl;
+		track('speech_generated', details);
 		generating = false;
 	}
 
@@ -118,6 +136,7 @@
 	}
 
 	function chooseVoice(name: string) {
+		if (name !== selectedVoice) track('studio_voice_changed', { from_voice: selectedVoice, to_voice: name });
 		selectedVoice = name;
 		language = voiceByName(name).lang;
 		pickingVoice = false;
@@ -236,6 +255,7 @@
 			<a
 				class="text-sm font-medium underline underline-offset-4"
 				href={audioUrl}
+				onclick={() => track('generated_audio_downloaded', { voice: voice.name, model_id: modelId, output_format: modelId === 'maya3' ? 'wav' : 'mp3' })}
 				download={`dohnilabs-${voice.name.toLowerCase()}.${modelId === 'maya3' ? 'wav' : 'mp3'}`}
 			>
 				Download audio
