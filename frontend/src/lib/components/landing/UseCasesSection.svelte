@@ -1,12 +1,33 @@
 <script lang="ts">
 	const useCases = [
-		{ title: 'Content Creation', copy: 'Narrate videos, podcasts and more.', paths: ['M8 5v14l11-7z'] },
-		{ title: 'Business & Marketing', copy: 'Create ads, voiceovers and brand content.', paths: ['m3 11 18-5v12L3 14v-3z', 'M11.6 16.8a3 3 0 1 1-5.8-1.6'] },
-		{ title: 'Developers', copy: 'Integrate voice into your apps and products.', paths: ['m16 18 6-6-6-6', 'M8 6l-6 6 6 6'] },
-		{ title: 'Education', copy: 'Make learning more interactive.', paths: ['M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z', 'M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'] }
+		{ title: 'Stories worth hearing', copy: 'Give a voice to fiction, scripts, and the ideas in between.', label: '01', tone: 'case-ink', href: '/studio' },
+		{ title: 'A softer way to learn', copy: 'Listen to notes and long reads while you move through your day.', label: '02', tone: 'case-sand', href: '/studio' },
+		{ title: 'Make room for ideas', copy: 'Build clear voiceovers for the work you want people to remember.', label: '03', tone: 'case-lilac', href: '/studio' },
+		{ title: 'A voice of your own', copy: 'Explore expressive characters and find a tone that feels right.', label: '04', tone: 'case-sky', href: '/voices' }
 	];
 </script>
 
-<section class="use-cases" id="use-cases"><div class="container use-cases-inner"><span class="mini-heading center">Use Cases</span><h2>Built for every creator</h2><p>Whether you're a content creator, developer, or business owner — Dohnilabs helps you bring ideas to life.</p><div class="use-case-grid">
-	{#each useCases as item}<a class="use-case-card" href="#voices"><div class="use-case-icon" aria-hidden="true"><svg viewBox="0 0 24 24">{#each item.paths as d}<path {d} />{/each}</svg></div><h3>{item.title}</h3><p>{item.copy}</p><div class="arrow-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7" /></svg></div></a>{/each}
-</div></div></section>
+<section class="use-cases" id="use-cases" aria-labelledby="use-cases-title">
+	<div class="container use-cases-inner">
+		<div class="section-intro">
+			<span class="mini-heading">Made for the words you care about</span>
+			<h2 id="use-cases-title">One voice can take you anywhere.</h2>
+			<p>From the small things you make for yourself to the stories you share with the world.</p>
+		</div>
+		<div class="use-case-grid">
+			{#each useCases as item}
+				<a class={`use-case-card ${item.tone}`} href={item.href}>
+					<span class="case-index">{item.label}</span>
+					<span class="case-mark" aria-hidden="true">
+						<svg viewBox="0 0 48 48"><path d="M8 24h4m4-8v16m8-24v32m8-24v16m8-8h4" /></svg>
+					</span>
+					<h3>{item.title}</h3>
+					<p>{item.copy}</p>
+					<span class="arrow-bubble" aria-hidden="true">
+						<svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7" /></svg>
+					</span>
+				</a>
+			{/each}
+		</div>
+	</div>
+</section>

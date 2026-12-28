@@ -5,11 +5,13 @@ import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { AppModule } from './app.module.js';
+import { AppModule, ObserveInstrument } from './app.module.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 
-async function bootstrap() {  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+async function bootstrap() {  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+  instrument: ObserveInstrument,
+});
   const config = app.get(ConfigService);
 
   const trustProxy = config.get<string>('TRUST_PROXY');

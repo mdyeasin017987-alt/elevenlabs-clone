@@ -1,5 +1,5 @@
 <script lang="ts">
-	import '#lib/components/landing/landing.css';
+	import '#lib/components/landing/talkingbirds.css';
 	import SiteHeader from '#lib/components/landing/SiteHeader.svelte';
 	import HeroSection from '#lib/components/landing/HeroSection.svelte';
 	import FeaturesSection from '#lib/components/landing/FeaturesSection.svelte';
@@ -10,8 +10,11 @@
 </script>
 
 <svelte:head>
-	<title>Dohnilabs - Create realistic AI voices in seconds</title>
-	<meta name="description" content="Create realistic AI voices in seconds with Dohnilabs." />
+	<title>talkingbirds — Voices that sound human</title>
+	<meta
+		name="description"
+		content="Turn your words into natural, expressive speech with talkingbirds."
+	/>
 </svelte:head>
 
 <div class="page-shell">

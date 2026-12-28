@@ -1,30 +1,50 @@
 <script lang="ts">
-	import { BrandMark } from '#lib/components/ui';
+	import TalkingbirdsMark from '#lib/components/landing/TalkingbirdsMark.svelte';
 
 	const sections = [
 		{
-			heading: 'Products',
+			heading: 'Create',
 			links: [
-				{ label: 'Text to Speech', href: '/studio' },
-				{ label: 'Voice Cloning', href: '/cloning' },
-				{ label: 'Voice Library', href: '/voices' },
-				{ label: 'History', href: '/history' }
+				{ label: 'Studio', href: '/studio' },
+				{ label: 'Voice library', href: '/voices' },
+				{ label: 'Voice cloning', href: '/cloning' }
+			]
+		},
+		{
+			heading: 'Discover',
+			links: [
+				{ label: 'How it works', href: '/#features' },
+				{ label: 'Use cases', href: '/#use-cases' },
+				{ label: 'Meet the voices', href: '/#voices' }
 			]
 		}
 	];
-	let email = $state('');
-	let subscribed = $state(false);
-
-	function subscribe(event: SubmitEvent) {
-		event.preventDefault();
-		if (!email.trim()) return;
-		// Demo only: no backend is connected yet.
-		subscribed = true;
-		email = '';
-	}
 </script>
 
-<footer class="site-footer" id="footer"><div class="container footer-inner"><div class="footer-top"><div class="brand-block"><a class="brand" href="/" aria-label="Dohnilabs home"><BrandMark /><span class="brand-name">Dohnilabs</span></a><p>The next generation AI voice platform.</p></div>
-	{#each sections as section}<div class="footer-column"><h3>{section.heading}</h3><ul>{#each section.links as link}<li><a href={link.href}>{link.label}</a></li>{/each}</ul></div>{/each}
-	<div class="newsletter-block"><h3>Subscribe to our newsletter</h3><p>Get the latest updates and product news.</p><form onsubmit={subscribe}><input type="email" required placeholder="Enter your email" aria-label="Email address" autocomplete="email" bind:value={email} /><button type="submit" aria-label="Subscribe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7" /></svg></button></form>{#if subscribed}<p class="newsletter-status" role="status">Thanks! (Demo form — nothing was submitted.)</p>{/if}</div></div>
-	<div class="footer-bottom"><p>© 2026 Dohnilabs. All rights reserved.</p><div class="bottom-links"><div class="language-switcher"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" /><path d="M2 12h20" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></svg><span>English</span></div></div></div></div></footer>
+<footer class="site-footer" id="footer">
+	<div class="container footer-inner">
+		<div class="footer-top">
+			<div class="brand-block">
+				<a class="brand" href="/" aria-label="talkingbirds home">
+					<TalkingbirdsMark size={36} />
+					<span class="brand-name">talkingbirds</span>
+				</a>
+				<p>Natural speech for the words you want people to hear.</p>
+			</div>
+			{#each sections as section}
+				<div class="footer-column">
+					<h3>{section.heading}</h3>
+					<ul>{#each section.links as link}<li><a href={link.href}>{link.label}</a></li>{/each}</ul>
+				</div>
+			{/each}
+			<div class="footer-column footer-account">
+				<h3>Your account</h3>
+				<ul><li><a href="/sign-in">Sign in</a></li><li><a href="/sign-up">Create an account</a></li></ul>
+			</div>
+		</div>
+		<div class="footer-bottom">
+			<p>© 2026 talkingbirds. All rights reserved.</p>
+			<a href="#home" class="back-to-top">Back to top <span aria-hidden="true">↑</span></a>
+		</div>
+	</div>
+</footer>

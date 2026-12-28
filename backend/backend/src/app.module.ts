@@ -24,6 +24,9 @@ import { HealthController } from './health/health.controller.js';
 import { BillingModule } from './billing/billing.module.js';
 import { SentryModule } from '@sentry/nestjs/setup';
 import { BullModule } from '@nestjs/bullmq'
+import { createObserveModule } from '@nestjs/observe';
+
+export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 const emptyToUndefined = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema);
@@ -59,6 +62,11 @@ const environmentSchema = z.object({
 
 @Module({
   imports: [
+    ObserveModule.forRoot({
+      appKey: process.env.OBSERVE_APP_KEY,
+      appSecret: process.env.OBSERVE_APP_SECRET,
+      serviceId: 'talkingbirds-backend',
+    }),
     // Replace BullModule.forRoot({...}) with:
     BullModule.forRootAsync({
       useFactory: () => ({
