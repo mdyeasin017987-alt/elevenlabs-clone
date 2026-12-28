@@ -5,6 +5,7 @@
 	import * as Field from '#lib/components/ui/field';
 	import { prefillOnboardingName } from '#lib/onboarding.svelte';
 	import { getApiConfig } from '#lib/api/config';
+	import posthog from 'posthog-js';
 
 	let fullName = $state('');
 	let email = $state('');
@@ -103,6 +104,7 @@
 
 <a
   href={`${getApiConfig().apiBaseUrl}/auth/google`}
+  onclick={() => posthog.__loaded && posthog.capture('oauth_sign_in_started', { provider: 'google', page: 'sign_up' })}
   class="flex h-10 w-full items-center justify-center gap-3 rounded-md border border-input bg-background text-sm font-medium transition-colors hover:bg-muted"
 >
   <svg

@@ -1,3 +1,4 @@
+import posthog from 'posthog-js';
 import {
 	authSessionSchema,
 	authUserSchema,
@@ -25,6 +26,30 @@ export interface CallContext {
 	readonly timeoutMs?: number;
 }
 
+// Tie browser analytics (events, errors, replays) to the signed-in user's stable id.
+// The id is the app's user id; email and name go on the person, never on events.
+function identifyUser(user: AuthUser | null | undefined): void {
+	if (typeof window === 'undefined' || !posthog.__loaded || !user?.id) return;
+	if (posthog.get_distinct_id() === user.id) return;
+	// Switching directly between accounts: start from a clean identity.
+	if (posthog.get_property('$user_state') === 'identified') posthog.reset();
+	posthog.identify(user.id, {
+		email: user.email,
+		name: user.fullName,
+		...(user.role ? { role: user.role } : {})
+	});
+}
+
+function trackEvent(event: string, properties?: Record<string, unknown>): void {
+	if (typeof window === 'undefined' || !posthog.__loaded) return;
+	posthog.capture(event, properties);
+}
+
+function resetIdentity(): void {
+	if (typeof window === 'undefined' || !posthog.__loaded) return;
+	posthog.reset();
+}
+
 export async function login(
 	input: LoginInput,
 	ctx?: CallContext
@@ -42,6 +67,10 @@ export async function login(
 		if (result.ok && result.data.accessToken) {
 		setAccessToken(result.data.accessToken);
 	    }
+	if (result.ok) {
+		identifyUser(result.data.user);
+		if (result.data.user) trackEvent('user_signed_in', { method: 'password' });
+	}
 	return result;
 }
 
@@ -49,7 +78,7 @@ export async function register(
 	input: RegisterInput,
 	ctx?: CallContext
 ): Promise<Result<AuthSessionResult>> {
-	return apiClient.request({
+	const result = await apiClient.request({
 		method: 'POST',
 		path: '/auth/register',
 		body: input,
@@ -59,6 +88,11 @@ export async function register(
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
 	});
+	if (result.ok) {
+		identifyUser(result.data.user);
+		trackEvent('user_signed_up', { email_verification_required: !result.data.user });
+	}
+	return result;
 }
 
 export async function logout(ctx?: CallContext): Promise<Result<MessageResult>> {
@@ -72,6 +106,11 @@ export async function logout(ctx?: CallContext): Promise<Result<MessageResult>> 
 		mockSessionHint: ctx?.mockSessionHint
 	});
 	if (typeof window !== 'undefined') clearAccessToken();
+	if (result.ok) {
+		// Capture while the user is still identified, then start a fresh anonymous identity.
+		trackEvent('user_signed_out');
+		resetIdentity();
+	}
 	return result;
 }
 
@@ -88,6 +127,8 @@ export async function refreshSession(ctx?: CallContext): Promise<Result<AuthSess
 	if (result.ok && result.data.accessToken) {
 		setAccessToken(result.data.accessToken);
 	}
+	// Restores identity on page refresh, email verification and OAuth callbacks.
+	if (result.ok) identifyUser(result.data.user);
 	return result;
 }
 

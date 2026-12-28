@@ -89,5 +89,17 @@ export const variables = defineEnvVars({
 		static: false,
 		description: 'Optional Sentry release identifier exposed to browser events.',
 		schema: trimOptional
+	},
+	PUBLIC_POSTHOG_PROJECT_TOKEN: {
+		public: true,
+		static: false,
+		description: 'PostHog project token (public). When unset, PostHog is not initialized.',
+		schema: trimOptional
+	},
+	PUBLIC_POSTHOG_HOST: {
+		public: true,
+		static: false,
+		description: 'PostHog API host, for example https://us.i.posthog.com or https://eu.i.posthog.com.',
+		schema: trimOptional
 	}
 });

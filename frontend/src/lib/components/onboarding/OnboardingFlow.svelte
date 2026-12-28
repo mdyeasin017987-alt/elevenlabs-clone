@@ -9,6 +9,7 @@
 		Sun
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
+	import posthog from 'posthog-js';
 	import { toggleMode } from 'mode-watcher';
 	import {
 		Badge,
@@ -105,6 +106,10 @@
 		});
 	}
 
+	function track(event: string, properties: Record<string, unknown>) {
+		if (posthog.__loaded) posthog.capture(event, properties);
+	}
+
 	function togglePurpose(id: PurposeId) {
 		if (selectedPurposes.includes(id)) {
 			selectedPurposes = selectedPurposes.filter((item) => item !== id);
@@ -126,6 +131,7 @@
 			}
 			attemptedStep = null;
 			persistDraft(false);
+			track('onboarding_step_completed', { step: 1, referral_source: source || null });
 			step = 2;
 			return;
 		}
@@ -137,6 +143,7 @@
 			}
 			attemptedStep = null;
 			persistDraft(false);
+			track('onboarding_step_completed', { step: 2, role });
 			step = 3;
 			return;
 		}
@@ -148,6 +155,7 @@
 			}
 			attemptedStep = null;
 			persistDraft(false);
+			track('onboarding_step_completed', { step: 3, purposes: [...selectedPurposes] });
 			step = 4;
 			return;
 		}
@@ -167,10 +175,18 @@
 	function completeSetup() {
 		attemptedStep = null;
 		persistDraft(true);
+		track('onboarding_completed', {
+			role,
+			purposes: [...selectedPurposes],
+			language,
+			referral_source: source || null,
+			product_updates_opt_in: updates
+		});
 		step = 5;
 	}
 
 	function handleSkip() {
+		track('onboarding_skipped', { step });
 		skipOnboarding();
 		goto('/home');
 	}
