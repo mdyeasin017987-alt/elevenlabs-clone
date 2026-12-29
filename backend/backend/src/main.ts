@@ -5,7 +5,8 @@ import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { AppModule, ObserveInstrument } from './app.module.js';
+import { AppModule } from './app.module.js';
+import { ObserveInstrument } from './observability/observe.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 
@@ -25,6 +26,7 @@ async function bootstrap() {  const app = await NestFactory.create<NestExpressAp
   app.enableCors({
     origin: config.get<string>('CORS_ORIGIN'),
     credentials: true,
+    exposedHeaders: ['x-request-id'],
   });
   app.use(cookieParser());
   app.useGlobalPipes(
