@@ -47,7 +47,7 @@ const environmentSchema = z.object({
   GOOGLE_CALLBACK_URL: emptyToUndefined(z.string().url().optional()),
   FRONTEND_URL: z.string().url(),
   EMAIL_FROM: emptyToUndefined(z.string().min(3).optional()),
-  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('none'),
   COOKIE_DOMAIN: emptyToUndefined(z.string().optional()),
   TRUST_PROXY: emptyToUndefined(z.string().optional()),
   DATABASE_URL: z
