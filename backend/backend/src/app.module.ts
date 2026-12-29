@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, type MiddlewareConsumer, type NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { z } from 'zod';
 import { QueueModule } from './infrastructure/queue/queue.module.js';
@@ -24,9 +24,8 @@ import { HealthController } from './health/health.controller.js';
 import { BillingModule } from './billing/billing.module.js';
 import { SentryModule } from '@sentry/nestjs/setup';
 import { BullModule } from '@nestjs/bullmq'
-import { createObserveModule } from '@nestjs/observe';
-
-export const { ObserveModule, ObserveInstrument } = createObserveModule();
+import { ObserveModule, observeOptions } from './observability/observe.js';
+import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 
 const emptyToUndefined = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema);
@@ -62,18 +61,15 @@ const environmentSchema = z.object({
 
 @Module({
   imports: [
-    ObserveModule.forRoot({
-      appKey: process.env.OBSERVE_APP_KEY,
-      appSecret: process.env.OBSERVE_APP_SECRET,
-      serviceId: 'talkingbirds-backend',
-    }),
+    // Keep first: it must shut down after BullMQ so job telemetry is sent.
+    ObserveModule.forRoot(observeOptions()),
     // Replace BullModule.forRoot({...}) with:
     BullModule.forRootAsync({
       useFactory: () => ({
         connection: {
           host: process.env.REDIS_HOST ?? 'nearby-stag-262441.upstash.io',
           port: Number(process.env.REDIS_PORT ?? 6379),
-          password: process.env.REDIS_PASSWORD || "gQAAAAAABAEpAAIgcDE1ZjNmNDg5ODUwNjM0ODhhOTVlYjE2YTgzMTYyNTBiYg",
+          password: process.env.REDIS_PASSWORD,
           tls: {},                    // Required by Upstash (fixes ECONNRESET)
           keepAlive: 10000,           // Keeps idle TCP connections alive
           maxRetriesPerRequest: null, // Required by BullMQ
@@ -108,4 +104,8 @@ controllers: [AppController, HealthController],
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
-export class AppModule { }
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestIdMiddleware).forRoutes('{*path}');
+  }
+}
