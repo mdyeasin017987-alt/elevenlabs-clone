@@ -141,12 +141,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-light-outline-variant/40 font-body text-body-md">
-                <tr>
-                  <th scope="row" class="px-gutter-lg py-gutter-md font-label text-label-lg text-light-on-surface">Free Plan Credits</th>
-                  <td class="px-gutter-lg py-gutter-md bg-light-surface font-mono text-mono-sm text-light-on-surface font-semibold">6,000 / mo (0 tk)</td>
-                  <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-light-on-surface-variant">10,000 / mo ($0)</td>
-                  <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-light-on-surface-variant">8,000 / mo ($0)</td>
-                </tr>
+                
                 <tr>
                   <th scope="row" class="px-gutter-lg py-gutter-md font-label text-label-lg text-light-on-surface">Plus / Starter Tier</th>
                   <td class="px-gutter-lg py-gutter-md bg-light-surface font-mono text-mono-sm text-light-on-surface font-semibold">129 tk / mo (20,000 cr)</td>
