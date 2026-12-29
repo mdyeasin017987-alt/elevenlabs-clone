@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectQueue } from '@nestjs/bullmq';
+import { TracerService } from '@nestjs/observe';
 import type { Queue } from 'bullmq';
 import { and, eq, inArray, lt, sql } from 'drizzle-orm';
 
@@ -44,6 +45,7 @@ export class TtsService {
     private readonly maya3Service: Maya3Service,
     private readonly fishAudioService: FishAudioService,
     private readonly audioStorage: AudioStorageService,
+    private readonly tracer: TracerService,
     @InjectQueue(TTS_QUEUE_NAME)
     private readonly ttsQueue: Queue<GenerateTtsJobData>,
   ) {}
@@ -355,6 +357,7 @@ export class TtsService {
    */
   private async runGeneration(generation: TtsGeneration): Promise<void> {
     let audioPath: string | null = null;
+    const startedAt = Date.now();
 
     try {
       const language = generation.languageCode.split('-')[0].toLowerCase();
@@ -431,8 +434,15 @@ export class TtsService {
         return;
       }
 
+      this.recordGeneration('completed', generation.modelId, startedAt);
       this.logger.log(`TTS generation completed: ${generation.id}`);
     } catch (error) {
+      // Handled here, so BullMQ never sees it: report it explicitly.
+      await this.tracer.captureError(
+        error instanceof Error ? error : new Error(String(error)),
+        { generationId: generation.id, modelId: generation.modelId },
+      );
+      this.recordGeneration('failed', generation.modelId, startedAt);
       this.logger.error(
         `TTS generation failed: ${generation.id}`,
         error instanceof Error ? error.stack : String(error),
@@ -470,6 +480,21 @@ export class TtsService {
           ),
         );
     }
+  }
+
+  private recordGeneration(
+    status: 'completed' | 'failed',
+    model: string,
+    startedAt: number,
+  ) {
+    this.tracer
+      .counter('tts_generations_total', { labels: ['status', 'model'] })
+      .increment({ status, model });
+    this.tracer
+      .summary('tts_generation_duration_ms', {
+        labels: ['completed', 'failed'],
+      })
+      .observe(Date.now() - startedAt, status);
   }
 
   private async findOwned(userId: string, id: string) {

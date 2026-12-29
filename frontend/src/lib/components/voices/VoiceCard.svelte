@@ -2,7 +2,7 @@
 	import { Check } from '@lucide/svelte';
 	import { Avatar, AvatarFallback, Badge, Card } from '#lib/components/ui';
 	import PlayButton from '#lib/components/shared/PlayButton.svelte';
-	import type { Voice } from '#lib/data/dashboard';
+	import { voiceSampleUrl, type Voice } from '#lib/data/dashboard';
 
 	let {
 		voice,
@@ -37,6 +37,6 @@
 		id={`voice-${voice.name}`}
 		text={voice.sample}
 		label={`${voice.name} sample`}
-		options={{ lang: voice.lang, pitch: voice.pitch, rate: voice.rate }}
+		options={{ lang: voice.lang, pitch: voice.pitch, rate: voice.rate, src: voiceSampleUrl(voice.name) }}
 	/>
 </Card>

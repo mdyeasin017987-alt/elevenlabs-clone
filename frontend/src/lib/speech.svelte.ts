@@ -4,11 +4,14 @@
 export const player = $state({ active: '' });
 
 let token = 0;
+let sample: HTMLAudioElement | null = null;
 
 export type SpeechOptions = {
 	lang?: string;
 	rate?: number;
 	pitch?: number;
+	/** Recorded sample. Browser speech is used if it cannot be played. */
+	src?: string;
 };
 
 export function speechSupported(): boolean {
@@ -18,6 +21,8 @@ export function speechSupported(): boolean {
 export function stopSpeaking(): void {
 	token++;
 	player.active = '';
+	sample?.pause();
+	sample = null;
 	if (speechSupported()) window.speechSynthesis.cancel();
 }
 
@@ -82,8 +87,29 @@ export function speak(id: string, text: string, options: SpeechOptions = {}): bo
 	return true;
 }
 
+function playSample(id: string, src: string, text: string, options: SpeechOptions): void {
+	stopSpeaking();
+	const mine = token;
+	const audio = new Audio(src);
+	sample = audio;
+	player.active = id;
+	audio.onended = () => {
+		if (token === mine) player.active = '';
+	};
+	audio.play().catch(() => {
+		// Stopped or replaced in the meantime: do nothing.
+		if (token !== mine) return;
+		sample = null;
+		if (!speak(id, text, options)) player.active = '';
+	});
+}
+
 /** Click handler helper: toggles playback for `id`. */
 export function toggleSpeech(id: string, text: string, options: SpeechOptions = {}): void {
 	if (player.active === id) stopSpeaking();
-	else speak(id, text, options);
+	else if (options.src) playSample(id, options.src, text, options);
+	else {
+		stopSpeaking();
+		speak(id, text, options);
+	}
 }

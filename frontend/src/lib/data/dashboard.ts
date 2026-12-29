@@ -37,6 +37,14 @@ export const voices: readonly Voice[] = [
 	{ name: 'Daniel', style: 'Deep', detail: 'Male', lang: 'en-US', sample: 'In a world of endless noise, one voice stands out.', pitch: 0.7, rate: 0.9, uses: '590K uses' }
 ];
 
+/** Paste your public Cloudflare R2 folder URL here. */
+const R2_VOICE_URL = 'https://pub-xxxxxxxx.r2.dev/voice-samples';
+
+/** R2 file for a voice, for example .../voice-ayesha.wav */
+export function voiceSampleUrl(name: string): string {
+	return `${R2_VOICE_URL}/voice-${name.toLowerCase()}.wav`;
+}
+
 export const trendingVoices = voices.filter((voice) => voice.uses);
 
 export function voiceByName(name: string): Voice {
