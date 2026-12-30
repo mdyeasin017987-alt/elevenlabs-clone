@@ -12,7 +12,7 @@
             <span class="font-title text-title-lg text-light-on-surface">TalkingBirds</span>
           </a>
           <div class="hidden md:flex items-center gap-gutter-xs">
-            <a href="#home" class="font-label text-label-lg text-light-on-surface bg-light-surface-container-low/80 px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change">Home</a>
+            <a href="/home" class="font-label text-label-lg text-light-on-surface bg-light-surface-container-low/80 px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change">Home</a>
             <a href="#pricing" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change">Pricing</a>
             <a href="#about" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change">About</a>
           </div>

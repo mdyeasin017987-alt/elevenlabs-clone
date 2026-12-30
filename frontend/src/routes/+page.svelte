@@ -20,7 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 </svelte:head>
 
-<div class="tb">
+<div class="tb" id="top">
   <div class="bg-light-background text-light-on-background antialiased">
     <div class="w-full bg-light-background flex flex-col">
       <SiteHeader />

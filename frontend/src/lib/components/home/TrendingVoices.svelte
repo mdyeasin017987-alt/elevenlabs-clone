@@ -2,7 +2,7 @@
 	import { Flame } from '@lucide/svelte';
 	import { Avatar, AvatarFallback, Badge, Card, SectionHeading } from '#lib/components/ui';
 	import PlayButton from '#lib/components/shared/PlayButton.svelte';
-	import { trendingVoices, voiceSampleUrl } from '#lib/data/dashboard';
+	import { trendingVoices } from '#lib/data/dashboard';
 </script>
 
 <section class="space-y-4" aria-labelledby="trending-title">
@@ -26,7 +26,7 @@
 					id={`trending-${voice.name}`}
 					text={voice.sample}
 					label={`${voice.name} sample`}
-					options={{ lang: voice.lang, pitch: voice.pitch, rate: voice.rate, src: voiceSampleUrl(voice.name) }}
+					options={{ lang: voice.lang, pitch: voice.pitch, rate: voice.rate }}
 				/>
 			</Card>
 		{/each}

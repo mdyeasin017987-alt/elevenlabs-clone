@@ -26,6 +26,7 @@ import { SentryModule } from '@sentry/nestjs/setup';
 import { BullModule } from '@nestjs/bullmq'
 import { ObserveModule, observeOptions } from './observability/observe.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
+import { DEFAULT_COOKIE_SAME_SITE } from './auth/auth.cookies.js';
 
 const emptyToUndefined = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema);
@@ -47,9 +48,13 @@ const environmentSchema = z.object({
   GOOGLE_CALLBACK_URL: emptyToUndefined(z.string().url().optional()),
   FRONTEND_URL: z.string().url(),
   EMAIL_FROM: emptyToUndefined(z.string().min(3).optional()),
-  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('none'),
+  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default(DEFAULT_COOKIE_SAME_SITE),
   COOKIE_DOMAIN: emptyToUndefined(z.string().optional()),
   TRUST_PROXY: emptyToUndefined(z.string().optional()),
+  REDIS_HOST: z.string().min(1).default('127.0.0.1'),
+  REDIS_PORT: z.coerce.number().int().positive().default(6379),
+  REDIS_TLS: z.enum(['true', 'false']).optional(),
+  REDIS_PASSWORD: emptyToUndefined(z.string().optional()),
   DATABASE_URL: z
     .string()
     .url()
@@ -63,19 +68,26 @@ const environmentSchema = z.object({
   imports: [
     // Keep first: it must shut down after BullMQ so job telemetry is sent.
     ObserveModule.forRoot(observeOptions()),
-    // Replace BullModule.forRoot({...}) with:
     BullModule.forRootAsync({
-      useFactory: () => ({
-        connection: {
-          host: process.env.REDIS_HOST ?? 'nearby-stag-262441.upstash.io',
-          port: Number(process.env.REDIS_PORT ?? 6379),
-          password: process.env.REDIS_PASSWORD,
-          tls: {},                    // Required by Upstash (fixes ECONNRESET)
-          keepAlive: 10000,           // Keeps idle TCP connections alive
-          maxRetriesPerRequest: null, // Required by BullMQ
-          enableReadyCheck: false,
-        },
-      }),
+      useFactory: () => {
+        const host = process.env.REDIS_HOST ?? '127.0.0.1';
+        const useTls =
+          process.env.REDIS_TLS === undefined
+            ? !['localhost', '127.0.0.1', '::1'].includes(host)
+            : process.env.REDIS_TLS === 'true';
+
+        return {
+          connection: {
+            host,
+            port: Number(process.env.REDIS_PORT ?? 6379),
+            password: process.env.REDIS_PASSWORD || undefined,
+            ...(useTls ? { tls: {} } : {}),
+            keepAlive: 10000,           // Keeps idle TCP connections alive
+            maxRetriesPerRequest: null, // Required by BullMQ
+            enableReadyCheck: false,
+          },
+        };
+      },
     }),
 ConfigModule.forRoot({
   isGlobal: true,

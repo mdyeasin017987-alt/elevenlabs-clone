@@ -74,5 +74,12 @@ refresh the session before rendering, and the speech studio sends generations to
 backend TTS API. Maya3 supports Bangla; Fish Audio requires server-side provider
 configuration for English generation.
 
+The refresh token is stored in an `HttpOnly` cookie, so it is intentionally not
+visible through `document.cookie` or frontend JavaScript. The frontend sends it
+automatically with credentialed API requests. For local HTTP development, use
+`COOKIE_SAME_SITE=lax`; cross-site deployments require HTTPS and
+`COOKIE_SAME_SITE=none`, and may still be affected by browser third-party-cookie
+restrictions.
+
 The Projects page and voice cloning are not available because the backend does not
 provide those workflows.
