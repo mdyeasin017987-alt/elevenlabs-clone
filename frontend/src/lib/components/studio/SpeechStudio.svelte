@@ -239,10 +239,6 @@
 				<Play class="fill-current" /> {generating ? 'Generating...' : 'Generate Voice'}
 			</Button>
 		</div>
-		<p class="mt-2 text-xs text-muted-foreground">
-			Using {modelId === 'maya3' ? 'Maya3' : 'Fish Audio S3 Pro'}.
-			Fish Audio requires backend provider credentials.
-		</p>
 
 		{#if message}
 			<p class="mt-2 text-sm font-medium text-destructive" role="status">{message}</p>
@@ -256,7 +252,7 @@
 				class="text-sm font-medium underline underline-offset-4"
 				href={audioUrl}
 				onclick={() => track('generated_audio_downloaded', { voice: voice.name, model_id: modelId, output_format: modelId === 'maya3' ? 'wav' : 'mp3' })}
-				download={`dohnilabs-${voice.name.toLowerCase()}.${modelId === 'maya3' ? 'wav' : 'mp3'}`}
+				download={`talkingbirds-${voice.name.toLowerCase()}.${modelId === 'maya3' ? 'wav' : 'mp3'}`}
 			>
 				Download audio
 			</a>
