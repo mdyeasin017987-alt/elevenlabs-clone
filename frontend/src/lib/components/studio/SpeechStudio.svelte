@@ -30,7 +30,7 @@
 	let audioUrl = $state('');
 
 	const voice = $derived(voiceByName(selectedVoice));
-	const modelId = $derived(language === 'bn-BD' ? 'maya3' : 'fish-s3-pro');
+	const modelId = 'maya3';
 
 	/** Asks the backend for the status until the generation is no longer queued or processing. */
 	async function waitForGeneration(first: TtsGeneration): Promise<TtsGeneration | null> {
@@ -68,7 +68,7 @@
 		if (!text.trim() || generating) return;
 		generating = true;
 		message = '';
-		const outputFormat = modelId === 'maya3' ? 'wav' : 'mp3';
+		const outputFormat = 'wav';
 		const details = {
 			voice: voice.name,
 			model_id: modelId,
@@ -83,7 +83,7 @@
 				voiceId: `voice-${selectedVoice.toLowerCase()}`,
 				modelId,
 				languageCode: language,
-				outputFormat: modelId === 'maya3' ? 'wav' : 'mp3',
+				outputFormat,
 				title: voice.name,
 				idempotencyKey: crypto.randomUUID()
 			},
