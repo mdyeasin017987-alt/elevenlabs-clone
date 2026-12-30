@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
-import { users } from '../db/schema.js'
-import { eq, sql } from 'drizzle-orm';
+import { users, userSessions } from '../db/schema.js'
+import { and, eq, lt, sql } from 'drizzle-orm';
 import type { NewUser } from '../db/schema.js';
 
 @Injectable()
@@ -55,6 +55,37 @@ export class UsersService {
 
     if (!user) throw new NotFoundException('User not found');
     return user;
+  }
+
+  async addSession(session: typeof userSessions.$inferInsert) {
+    await this.database.db
+      .delete(userSessions)
+      .where(and(eq(userSessions.userId, session.userId), lt(userSessions.expiresAt, new Date())));
+    await this.database.db.insert(userSessions).values(session);
+  }
+
+  /** Swaps the token hash only if the old one still matches, so a token works once. */
+  async rotateSession(id: string, oldHash: string, tokenHash: string, expiresAt: Date) {
+    const rows = await this.database.db
+      .update(userSessions)
+      .set({ tokenHash, expiresAt })
+      .where(and(eq(userSessions.id, id), eq(userSessions.tokenHash, oldHash)))
+      .returning({ id: userSessions.id });
+    return rows.length > 0;
+  }
+
+  async findSession(id: string) {
+    const [session] = await this.database.db
+      .select()
+      .from(userSessions)
+      .where(eq(userSessions.id, id));
+    return session;
+  }
+
+  async deleteSession(id: string, tokenHash: string) {
+    await this.database.db
+      .delete(userSessions)
+      .where(and(eq(userSessions.id, id), eq(userSessions.tokenHash, tokenHash)));
   }
 
   async findAll() {
