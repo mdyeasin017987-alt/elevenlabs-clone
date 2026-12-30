@@ -14,9 +14,9 @@
 
 <header class="topbar">
 	<div class="container topbar-inner">
-		<a class="brand" href="/" aria-label="talkingbirds home">
+		<a class="brand" href="/" aria-label="TalkingBirds home">
 			<TalkingbirdsMark size={36} />
-			<span class="brand-name">talkingbirds</span>
+			<span class="brand-name">TalkingBirds</span>
 		</a>
 		<nav id="primary-nav" class={`desktop-nav${menuOpen ? ' open' : ''}`} aria-label="Main navigation">
 			{#each navItems as item}
