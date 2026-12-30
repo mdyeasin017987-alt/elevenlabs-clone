@@ -25,9 +25,9 @@
 	<div class="container footer-inner">
 		<div class="footer-top">
 			<div class="brand-block">
-				<a class="brand" href="/" aria-label="talkingbirds home">
+				<a class="brand" href="/" aria-label="TalkingBirds home">
 					<TalkingbirdsMark size={36} />
-					<span class="brand-name">talkingbirds</span>
+					<span class="brand-name">TalkingBirds</span>
 				</a>
 				<p>Natural speech for the words you want people to hear.</p>
 			</div>
@@ -43,7 +43,7 @@
 			</div>
 		</div>
 		<div class="footer-bottom">
-			<p>© 2026 talkingbirds. All rights reserved.</p>
+			<p>© 2026 TalkingBirds. All rights reserved.</p>
 			<a href="#home" class="back-to-top">Back to top <span aria-hidden="true">↑</span></a>
 		</div>
 	</div>
