@@ -14,12 +14,12 @@ export class EmailService {
     this.resend = new Resend(this.configService.get('RESEND_API_KEY'));
     this.from =
       this.configService.get<string>('EMAIL_FROM') ??
-      `Dohnilabs <${SANDBOX_SENDER}>`;
+      `TalkingBirds <${SANDBOX_SENDER}>`;
 
     if (this.from.includes(SANDBOX_SENDER)) {
       this.logger.warn(
         "EMAIL_FROM is not set. Resend's sandbox sender can only deliver to the Resend account owner. " +
-          'Verify a domain in Resend and set EMAIL_FROM="Dohnilabs <no-reply@your-domain.com>".',
+          'Verify a domain in Resend and set EMAIL_FROM="TalkingBirds <no-reply@your-domain.com>".',
       );
     }
   }
