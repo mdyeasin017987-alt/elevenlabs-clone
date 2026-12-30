@@ -42,7 +42,7 @@
 </script>
 
 <svelte:head>
-	<title>Verify email · Dohnilabs</title>
+	<title>Verify email · TalkingBirds</title>
 </svelte:head>
 
 <main class="mx-auto flex min-h-screen max-w-lg items-center px-6">

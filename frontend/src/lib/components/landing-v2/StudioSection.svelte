@@ -1,3 +1,7 @@
+<script lang="ts">
+  import logoUrl from '#lib/assets/talkingbirds-logo.jpg';
+</script>
+
 <section id="about" aria-label="TalkingBirds studio ecosystem" class="max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
         <div class="flex flex-col gap-gutter-lg">
           <article class="flex-1 rounded-xl bg-light-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md min-h-64">
@@ -119,7 +123,7 @@
               <span class="material-symbols-outlined text-headline-lg text-light-on-surface" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
             </article>
             <article class="rounded-xl bg-light-primary text-light-on-primary p-gutter-lg flex flex-col items-center justify-center gap-gutter-xs min-h-32">
-              <span class="material-symbols-outlined text-headline-lg text-light-on-primary" aria-hidden="true">graphic_eq</span>
+              <img src={logoUrl} alt="" aria-hidden="true" class="size-10 rounded-full object-cover" />
               <span class="font-title text-title-lg text-light-on-primary">TalkingBirds</span>
             </article>
           </div>

@@ -25,7 +25,7 @@
 </script>
 
 <svelte:head>
-	<title>Forgot password · Dohnilabs</title>
+	<title>Forgot password · TalkingBirds</title>
 </svelte:head>
 
 <main class="mx-auto flex min-h-screen max-w-lg items-center px-6">

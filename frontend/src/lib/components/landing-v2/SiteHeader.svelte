@@ -1,14 +1,13 @@
 <script lang="ts">
   import NavPlanButton from '#lib/components/shared/NavPlanButton.svelte';
+  import logoUrl from '#lib/assets/talkingbirds-logo.jpg';
 </script>
 
 <header class="w-full pt-gutter-md px-gutter-md sm:px-page-margin sticky top-0 z-30">
       <div class="max-w-5xl mx-auto">
         <nav aria-label="Primary navigation" class="liquid-glass-nav rounded-full px-gutter-md py-gutter-xs flex items-center justify-between gap-gutter-md">
           <a href="#top" class="flex items-center gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-full pl-gutter-xs pr-gutter-sm py-gutter-xs">
-            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-primary text-light-on-primary shadow-sm">
-              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">graphic_eq</span>
-            </span>
+            <img src={logoUrl} alt="" aria-hidden="true" class="h-8 w-8 rounded-full object-cover shadow-sm" />
             <span class="font-title text-title-lg text-light-on-surface">TalkingBirds</span>
           </a>
           <div class="hidden md:flex items-center gap-gutter-xs">

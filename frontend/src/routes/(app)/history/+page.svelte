@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>History - Dohnilabs</title>
+	<title>History - TalkingBirds</title>
 </svelte:head>
 
 <section class="space-y-4" aria-labelledby="history-title">

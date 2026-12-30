@@ -1,5 +1,5 @@
 <script lang="ts">
-	import logoUrl from '#lib/assets/dohnilabs-logo.png';
+	import logoUrl from '#lib/assets/talkingbirds-logo.jpg';
 
 	let { compact = false }: { compact?: boolean } = $props();
 </script>

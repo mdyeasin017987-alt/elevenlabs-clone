@@ -46,5 +46,5 @@ export function isActivePath(pathname: string, href: string): boolean {
 }
 
 export function titleForPath(pathname: string): string {
-	return allItems.find((item) => isActivePath(pathname, item.href))?.title ?? 'Dohnilabs';
+	return allItems.find((item) => isActivePath(pathname, item.href))?.title ?? 'TalkingBirds';
 }

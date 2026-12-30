@@ -12,7 +12,7 @@ export interface AppApiError {
 }
 
 const DEFAULT_MESSAGES: Record<ErrorCategory, string> = {
-	NETWORK_ERROR: 'Unable to reach the Dohnilabs server. Check your connection and try again.',
+	NETWORK_ERROR: 'Unable to reach the TalkingBirds server. Check your connection and try again.',
 	TIMEOUT: 'The request took too long to respond. Please try again.',
 	ABORTED: 'The request was cancelled.',
 	UNAUTHORIZED: 'Your session has expired or you are not signed in.',

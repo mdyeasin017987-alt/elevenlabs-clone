@@ -26,7 +26,7 @@
 </script>
 
 <svelte:head>
-  <title>Google Sign-in - Dohnilabs</title>
+  <title>Google Sign-in - TalkingBirds</title>
 </svelte:head>
 
 <div class="flex min-h-screen items-center justify-center p-6">

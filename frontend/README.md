@@ -1,4 +1,4 @@
-# Vocalis frontend
+# TalkingBirds frontend
 
 SvelteKit 5 + TypeScript + Tailwind CSS v4 + shadcn-svelte.
 

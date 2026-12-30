@@ -59,7 +59,7 @@ export const ROLES = [
 	{
 		id: 'developer',
 		title: 'Developer / Engineer',
-		subtitle: 'Build with Dohnilabs',
+		subtitle: 'Build with TalkingBirds',
 		icon: Code2
 	},
 	{

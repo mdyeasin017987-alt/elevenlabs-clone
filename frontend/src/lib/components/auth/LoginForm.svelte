@@ -64,7 +64,7 @@
 	<Field.Group>
 		<div class="flex flex-col gap-1">
 			<h1 class="text-2xl font-bold tracking-tight">Welcome back</h1>
-			<p class="text-sm text-balance text-muted-foreground">Sign in to your Dohnilabs account</p>
+			<p class="text-sm text-balance text-muted-foreground">Sign in to your TalkingBirds account</p>
 		</div>
 		{#if notice}
 			<p role="status" class="rounded-md border border-border bg-muted px-3 py-2 text-sm">{notice}</p>

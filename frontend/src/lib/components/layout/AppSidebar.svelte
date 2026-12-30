@@ -67,9 +67,9 @@
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton size="lg">
 					{#snippet child({ props })}
-						<a href="/" aria-label="Dohnilabs landing page" {...props}>
+						<a href="/" aria-label="TalkingBirds landing page" {...props}>
 							<BrandMark compact />
-							<span class="text-lg font-bold tracking-tight">Dohnilabs</span>
+							<span class="text-lg font-bold tracking-tight">TalkingBirds</span>
 						</a>
 					{/snippet}
 				</Sidebar.MenuButton>

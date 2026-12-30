@@ -7,7 +7,7 @@ import type { VoiceClone } from '#lib/types/voice';
 import { createMockToneWavDataUri } from '#lib/utils/audio';
 
 export const MOCK_DEMO_CREDENTIALS = {
-	email: 'demo@vocalis.ai',
+	email: 'demo@talkingbirds.ai',
 	password: 'Password123!'
 } as const;
 
@@ -15,7 +15,7 @@ export const createInitialMockUser = (): AuthUser => ({
 	id: 'usr_demo_01',
 	email: MOCK_DEMO_CREDENTIALS.email,
 	fullName: 'Ariyan Rahman',
-	workspaceName: 'Vocalis Demo Workspace',
+	workspaceName: 'TalkingBirds Demo Workspace',
 	emailVerified: true,
 	onboardingCompleted: true,
 	role: 'creator',
@@ -60,7 +60,7 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			voiceId: 'voice-ayesha',
 			voiceName: 'Ayesha',
 			modelId: 'vocalis-bangla-natural',
-			modelName: 'Vocalis Bangla Natural',
+			modelName: 'TalkingBirds Bangla Natural',
 			languageCode: 'bn-BD',
 			status: 'completed',
 			outputFormat: 'wav',
@@ -79,7 +79,7 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			voiceId: 'voice-adam',
 			voiceName: 'Adam',
 			modelId: 'vocalis-v3-multilingual',
-			modelName: 'Vocalis v3 (Multilingual)',
+			modelName: 'TalkingBirds v3 (Multilingual)',
 			languageCode: 'en-US',
 			status: 'completed',
 			outputFormat: 'wav',
@@ -98,7 +98,7 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			voiceId: 'voice-sofia',
 			voiceName: 'Sofia',
 			modelId: 'vocalis-v3-multilingual',
-			modelName: 'Vocalis v3 (Multilingual)',
+			modelName: 'TalkingBirds v3 (Multilingual)',
 			languageCode: 'en-US',
 			status: 'completed',
 			outputFormat: 'wav',
@@ -117,7 +117,7 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			voiceId: 'voice-rahim',
 			voiceName: 'Rahim',
 			modelId: 'vocalis-bangla-natural',
-			modelName: 'Vocalis Bangla Natural',
+			modelName: 'TalkingBirds Bangla Natural',
 			languageCode: 'bn-BD',
 			status: 'completed',
 			outputFormat: 'wav',

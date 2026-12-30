@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>Text to Speech - Dohnilabs</title>
+	<title>Text to Speech - TalkingBirds</title>
 </svelte:head>
 
 <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">

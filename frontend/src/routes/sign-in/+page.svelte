@@ -3,7 +3,7 @@
 </script>
 
 <svelte:head>
-	<title>Sign in - Dohnilabs</title>
+	<title>Sign in - TalkingBirds</title>
 </svelte:head>
 
 <AuthLayout>

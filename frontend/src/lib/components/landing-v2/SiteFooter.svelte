@@ -1,5 +1,6 @@
 <script lang="ts">
   import { PUBLIC_API_BASE_URL } from '$app/env/public';
+  import logoUrl from '#lib/assets/talkingbirds-logo.jpg';
 
   const apiDocsUrl = PUBLIC_API_BASE_URL
     ? `${PUBLIC_API_BASE_URL.replace(/\/+$/, '')}/docs`
@@ -11,9 +12,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-2xl">
           <div class="lg:col-span-5 flex flex-col items-start gap-gutter-lg">
             <a href="#top" class="flex items-center gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-full pr-gutter-sm py-gutter-xs">
-              <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-primary text-light-on-primary shadow-sm">
-                <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">graphic_eq</span>
-              </span>
+              <img src={logoUrl} alt="" aria-hidden="true" class="h-8 w-8 rounded-full object-cover shadow-sm" />
               <span class="font-title text-title-lg text-light-on-surface">TalkingBirds</span>
             </a>
             <p class="font-body text-body-md text-light-on-surface-variant text-pretty max-w-sm">

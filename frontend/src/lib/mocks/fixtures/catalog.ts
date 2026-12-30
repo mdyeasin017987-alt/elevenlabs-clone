@@ -4,7 +4,7 @@ import type { Voice, VoiceCategory, VoiceCloneConstraints } from '#lib/types/voi
 export const MOCK_MODELS: readonly TtsModel[] = [
 	{
 		id: 'vocalis-v3-multilingual',
-		name: 'Vocalis v3 (Multilingual)',
+		name: 'TalkingBirds v3 (Multilingual)',
 		shortCode: 'v3',
 		description:
 			'Expressive multilingual synthesis tuned for Bangla, English, and cross-lingual narration with fine emotion control.',
@@ -28,7 +28,7 @@ export const MOCK_MODELS: readonly TtsModel[] = [
 	},
 	{
 		id: 'vocalis-flash-v2',
-		name: 'Vocalis Flash',
+		name: 'TalkingBirds Flash',
 		shortCode: 'Fl',
 		description:
 			'Low-latency speech model built for real-time previews, conversational agents, and rapid prototyping.',
@@ -52,7 +52,7 @@ export const MOCK_MODELS: readonly TtsModel[] = [
 	},
 	{
 		id: 'vocalis-bangla-natural',
-		name: 'Vocalis Bangla Natural',
+		name: 'TalkingBirds Bangla Natural',
 		shortCode: 'বা',
 		description:
 			'Dedicated acoustic model optimized for natural Bangladeshi Bangla prosody, cadence, and mixed Bangla-English phrasing.',
@@ -76,7 +76,7 @@ export const MOCK_MODELS: readonly TtsModel[] = [
 	},
 	{
 		id: 'vocalis-legacy-v1',
-		name: 'Vocalis Classic v1',
+		name: 'TalkingBirds Classic v1',
 		shortCode: 'v1',
 		description: 'Legacy synthesis engine scheduled for retirement.',
 		isNew: false,
