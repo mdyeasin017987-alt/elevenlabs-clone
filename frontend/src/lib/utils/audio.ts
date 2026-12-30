@@ -12,7 +12,7 @@ export function sanitizeFilename(base: string, extension = 'mp3'): string {
 		.replace(/^[-.]+|[-.]+$/g, '')
 		.slice(0, 64);
 
-	const stem = normalized || 'dohnilabs-audio';
+	const stem = normalized || 'talkingbirds-audio';
 	return `${stem}.${cleanExt}`;
 }
 
