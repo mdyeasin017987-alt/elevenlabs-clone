@@ -1,38 +1,30 @@
 <script lang="ts">
-	import TalkingbirdsMark from '#lib/components/landing/TalkingbirdsMark.svelte';
-
-	let menuOpen = $state(false);
-	const navItems = [
-		{ label: 'Studio', href: '#features' },
-		{ label: 'Voices', href: '#voices' },
-		{ label: 'Use cases', href: '#use-cases' },
-		{ label: 'About', href: '#footer' }
-	];
+  import NavPlanButton from '#lib/components/shared/NavPlanButton.svelte';
+  import logoUrl from '#lib/assets/talkingbirds-logo.jpg';
 </script>
 
-<svelte:window onkeydown={(event) => { if (event.key === 'Escape') menuOpen = false; }} />
-
-<header class="topbar">
-	<div class="container topbar-inner">
-		<a class="brand" href="/" aria-label="TalkingBirds home">
-			<TalkingbirdsMark size={36} />
-			<span class="brand-name">TalkingBirds</span>
-		</a>
-		<nav id="primary-nav" class={`desktop-nav${menuOpen ? ' open' : ''}`} aria-label="Main navigation">
-			{#each navItems as item}
-				<a href={item.href} class="nav-link" onclick={() => (menuOpen = false)}>{item.label}</a>
-			{/each}
-			<a href="/sign-in" class="nav-link mobile-signin" onclick={() => (menuOpen = false)}>Sign in</a>
-		</nav>
-		<div class="nav-actions">
-			<a href="/sign-in" class="sign-in">Sign in</a>
-			<a href="/sign-up" class="primary-cta nav-cta">
-				<span>Start free</span>
-				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7" /></svg>
-			</a>
-		</div>
-		<button type="button" class={`menu-toggle${menuOpen ? ' open' : ''}`} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="primary-nav" onclick={() => (menuOpen = !menuOpen)}>
-			<span></span><span></span>
-		</button>
-	</div>
-</header>
+<header class="w-full pt-gutter-md px-gutter-md sm:px-page-margin sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto">
+        <nav aria-label="Primary navigation" class="liquid-glass-nav rounded-full px-gutter-md py-gutter-xs flex items-center justify-between gap-gutter-md">
+          <a href="#top" class="flex items-center gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-full pl-gutter-xs pr-gutter-sm py-gutter-xs">
+            <img src={logoUrl} alt="" aria-hidden="true" class="h-8 w-8 rounded-full object-cover shadow-sm" />
+            <span class="font-title text-title-lg text-light-on-surface">TalkingBirds</span>
+          </a>
+          <div class="hidden md:flex items-center gap-gutter-xs">
+            <a href="/home" class="font-label text-label-lg text-light-on-surface bg-light-surface-container-low/80 px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change">Home</a>
+            <a href="#pricing" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change">Pricing</a>
+            <a href="#about" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change">About</a>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <NavPlanButton href="#pricing">
+              {#snippet guest()}
+            <a href="/sign-in" class="font-label text-label-lg text-light-on-surface hover:text-light-on-surface-variant px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change">Login</a>
+            <a href="/sign-up" class="inline-flex items-center justify-center apple-pill-btn inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary h-9 px-gutter-lg font-label text-label-lg hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+              <span>Signup</span>
+            </a>
+              {/snippet}
+            </NavPlanButton>
+          </div>
+        </nav>
+      </div>
+    </header>
