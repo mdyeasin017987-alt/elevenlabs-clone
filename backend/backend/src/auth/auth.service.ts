@@ -14,7 +14,7 @@ import {
   baseCookieOptions,
   refreshCookieOptions,
 } from './auth.cookies.js';
-import { normalizeEmail, safeEqual, sha256 } from './token.util.js';
+import { normalizeEmail, sha256 } from './token.util.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { Response } from 'express';
@@ -158,11 +158,23 @@ export class AuthService {
     return { accessToken, user: this.toPublicUser(user) };
   }
 
-  async createSession(user: User, res: Response): Promise<string> {
-    const tokens = await this.generateTokens(user);
-    await this.usersService.update(user.id, {
-      refreshTokenHash: sha256(tokens.refreshToken),
-    });
+  /** Starts a new device session, or rotates an existing one when `previous` is given. */
+  async createSession(
+    user: User,
+    res: Response,
+    previous?: { sid: string; hash: string },
+  ): Promise<string> {
+    const sid = previous?.sid ?? randomUUID();
+    const tokens = await this.generateTokens(user, sid);
+    const tokenHash = sha256(tokens.refreshToken);
+    const expiresAt = new Date(this.jwtService.decode(tokens.refreshToken).exp * 1000);
+
+    if (!previous) {
+      await this.usersService.addSession({ id: sid, userId: user.id, tokenHash, expiresAt });
+    } else if (!(await this.usersService.rotateSession(sid, previous.hash, tokenHash, expiresAt))) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
     res.cookie(
       REFRESH_COOKIE,
       tokens.refreshToken,
@@ -176,7 +188,7 @@ export class AuthService {
       throw new UnauthorizedException('No refresh token provided');
     }
 
-    let payload: { sub: string; email: string; tokenVersion?: number };
+    let payload: { sub: string; email: string; tokenVersion?: number; sid?: string };
     try {
       payload = await this.jwtService.verifyAsync(refreshToken, {
         secret: this.configService.get('JWT_REFRESH_SECRET'),
@@ -190,13 +202,15 @@ export class AuthService {
     if (
       !user ||
       (payload.tokenVersion ?? 0) !== user.tokenVersion ||
-      !user.refreshTokenHash ||
-      !safeEqual(sha256(refreshToken), user.refreshTokenHash)
+      !payload.sid
     ) {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    const accessToken = await this.createSession(user, res);
+    const accessToken = await this.createSession(user, res, {
+      sid: payload.sid,
+      hash: sha256(refreshToken),
+    });
 
     return { accessToken, user: this.toPublicUser(user) };
   }
@@ -204,20 +218,13 @@ export class AuthService {
   async logout(refreshToken: string | undefined, res: Response) {
     if (refreshToken) {
       try {
-        const payload = await this.jwtService.verifyAsync<{ sub: string; tokenVersion?: number }>(
+        const payload = await this.jwtService.verifyAsync<{ sid?: string }>(
           refreshToken,
           { secret: this.configService.get('JWT_REFRESH_SECRET') },
         );
-        const user = await this.usersService.findById(payload.sub);
-        if (
-  user?.refreshTokenHash &&
-  (payload.tokenVersion ?? 0) === user.tokenVersion &&
-  safeEqual(sha256(refreshToken), user.refreshTokenHash)
-) {
-          await this.usersService.update(user.id, {
-            refreshTokenHash: null,
-            tokenVersion: user.tokenVersion + 1,
-          });
+        // Only this device signs out; other sessions stay active.
+        if (payload.sid) {
+          await this.usersService.deleteSession(payload.sid, sha256(refreshToken));
         }
       } catch {
         // nothing to revoke
@@ -287,12 +294,13 @@ export class AuthService {
     };
   }
 
-  private async generateTokens(user: User) {
+  private async generateTokens(user: User, sid: string) {
     const payload = {
       sub: user.id,
       email: user.email,
       role: user.role,
       tokenVersion: user.tokenVersion,
+      sid,
     };
 
     const accessToken = await this.jwtService.signAsync(payload, {
