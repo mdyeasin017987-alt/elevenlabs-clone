@@ -42,6 +42,7 @@ export const VOICE_CATEGORIES: { id: string; label: string }[] = [
 export const VOICES: VoiceCatalogEntry[] = [
   {
     id: 'voice-ayesha',
+    engineVoice: 'Jahnavi',
     name: 'Ayesha',
     description: 'Warm, articulate Bangladeshi Bangla narrator suited for audiobooks and explainers.',
     primaryLanguage: 'bn-BD',
@@ -60,6 +61,7 @@ export const VOICES: VoiceCatalogEntry[] = [
   },
   {
     id: 'voice-rahim',
+    engineVoice: 'Siddhant',
     name: 'Rahim',
     description: 'Balanced, clear Bangla voice ideal for news briefs and educational courses.',
     primaryLanguage: 'bn-BD',
@@ -77,6 +79,7 @@ export const VOICES: VoiceCatalogEntry[] = [
   },
   {
     id: 'voice-sadia',
+    engineVoice: 'Charvi',
     name: 'Sadia',
     description: 'Expressive Bangla storyteller with dynamic emotional inflection.',
     primaryLanguage: 'bn-BD',
@@ -94,6 +97,7 @@ export const VOICES: VoiceCatalogEntry[] = [
   },
   {
     id: 'voice-tanvir',
+    engineVoice: 'Satvik',
     name: 'Tanvir',
     description: 'Friendly, conversational Dhaka Bangla tone for podcasts and product demos.',
     primaryLanguage: 'bn-BD',
@@ -111,6 +115,7 @@ export const VOICES: VoiceCatalogEntry[] = [
   },
   {
     id: 'voice-sofia',
+    engineVoice: 'Nivedita',
     name: 'Sofia',
     description: 'Warm, grounded English voice designed for customer onboarding and storytelling.',
     primaryLanguage: 'en-US',
@@ -129,6 +134,7 @@ export const VOICES: VoiceCatalogEntry[] = [
   },
   {
     id: 'voice-adam',
+    engineVoice: 'Abhay',
     name: 'Adam',
     description: 'Confident, studio-grade narrator built for product launches and commercials.',
     primaryLanguage: 'en-US',
@@ -147,6 +153,7 @@ export const VOICES: VoiceCatalogEntry[] = [
   },
   {
     id: 'voice-emily',
+    engineVoice: 'Tanushree',
     name: 'Emily',
     description: 'Bright and approachable conversational voice for tutorials and interactive UIs.',
     primaryLanguage: 'en-US',
@@ -165,6 +172,7 @@ export const VOICES: VoiceCatalogEntry[] = [
   },
   {
     id: 'voice-michael',
+    engineVoice: 'Akshat',
     name: 'Michael',
     description: 'Measured, crisp executive tone suited for briefings and training material.',
     primaryLanguage: 'en-US',
@@ -183,6 +191,7 @@ export const VOICES: VoiceCatalogEntry[] = [
   },
   {
     id: 'voice-daniel',
+    engineVoice: 'Vasant',
     name: 'Daniel',
     description: 'Deep cinematic voice tailored for documentaries and dramatic trailers.',
     primaryLanguage: 'en-GB',
