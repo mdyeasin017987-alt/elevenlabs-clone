@@ -1,8 +1,8 @@
 import { DATABASE_URL } from '$app/env/private';
 import { Pool } from 'pg';
 
-export const paymentMethods = ['bKash', 'Nagad', 'Rocket', 'Upay', 'Binance'] as const;
-export type PaymentMethod = (typeof paymentMethods)[number];
+import type { PaymentMethod, PlanId } from '../payment/catalog';
+
 export type PaymentStatus = 'PENDING' | 'VERIFIED' | 'REJECTED';
 
 let pool: Pool | undefined;
@@ -20,16 +20,21 @@ function getPool(): Pool {
 }
 
 export async function createPaymentTransaction(input: {
+	userId: string;
+	userEmail: string;
+	planId: PlanId;
+	amountBdt: number;
 	method: PaymentMethod;
 	trxId: string;
 	senderInfo: string | null;
 }): Promise<{ id: string } | null> {
 	const result = await getPool().query<{ id: string }>(
-		`INSERT INTO payment_transactions (method, trx_id, sender_info)
-		 VALUES ($1, $2, $3)
+		`INSERT INTO payment_transactions
+		   (user_id, user_email, plan_id, amount_bdt, method, trx_id, sender_info)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7)
 		 ON CONFLICT (trx_id) DO NOTHING
 		 RETURNING id`,
-		[input.method, input.trxId, input.senderInfo]
+		[input.userId, input.userEmail, input.planId, input.amountBdt, input.method, input.trxId, input.senderInfo]
 	);
 
 	return result.rows[0] ?? null;
