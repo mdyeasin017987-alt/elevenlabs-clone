@@ -11,6 +11,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { SessionsModule } from './auth/sessions.module.js';
 import { HistoryModule } from './history/history.module.js';
 import { ModelsModule } from './models/models.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
@@ -95,6 +96,7 @@ ConfigModule.forRoot({
 }),
   SentryModule.forRoot(),
   DatabaseModule,
+  SessionsModule,
   ThrottlerModule.forRoot([{ ttl: 60_000, limit: 20 }]),
   JwtModule.register({ global: true }),
   UsersModule,
