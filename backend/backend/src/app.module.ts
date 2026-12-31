@@ -62,6 +62,14 @@ const environmentSchema = z.object({
     .refine((value) => value.startsWith('postgresql://'), {
       message: 'DATABASE_URL must be a PostgreSQL connection URL',
     }),
+  XELPAY_SECRET_KEY: emptyToUndefined(z.string().min(1).optional()),
+  XELPAY_WEBHOOK_SECRET: emptyToUndefined(z.string().min(1).optional()),
+  XELPAY_CREATOR_AMOUNT_BDT: emptyToUndefined(
+    z.coerce.number().int().positive().optional(),
+  ),
+  XELPAY_PRO_AMOUNT_BDT: emptyToUndefined(
+    z.coerce.number().int().positive().optional(),
+  ),
   SENTRY_DSN: emptyToUndefined(z.string().url().optional()),
 }).passthrough();
 

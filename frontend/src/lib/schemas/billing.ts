@@ -5,6 +5,7 @@ export const billingPlanSchema = s.object({
 	name: s.string({ min: 1 }),
 	description: s.string(),
 	priceMonthlyUsdCents: s.number({ integer: true, min: 0 }),
+	priceBdt: s.number({ integer: true, min: 1 }).optional(),
 	includedCreditsPerMonth: s.number({ integer: true, min: 0 }),
 	features: s.array(s.string()),
 	available: s.boolean()
@@ -21,6 +22,11 @@ export const billingSubscriptionSchema = s.object({
 
 export const billingSessionSchema = s.object({
 	url: s.safeUrl()
+});
+
+export const billingPaymentVerificationSchema = s.object({
+	order_id: s.string({ min: 1 }),
+	status: s.string({ min: 1 })
 });
 
 export const billingInvoiceSchema = s.object({

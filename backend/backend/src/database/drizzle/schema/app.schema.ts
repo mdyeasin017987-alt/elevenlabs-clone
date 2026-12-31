@@ -95,6 +95,43 @@ export const usageLedger = pgTable('usage_ledger', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+export const billingPayments = pgTable(
+  'billing_payments',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderId: text('order_id').notNull().unique(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    planId: text('plan_id').notNull(),
+    amountBdt: integer('amount_bdt').notNull(),
+    status: text('status').notNull().default('pending'),
+    trxId: text('trx_id').unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+  },
+  (table) => [index('billing_payments_user_created_idx').on(table.userId, table.createdAt)],
+);
+
+export const billingSubscriptions = pgTable(
+  'billing_subscriptions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' })
+      .unique(),
+    planId: text('plan_id').notNull(),
+    currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('billing_subscriptions_period_end_idx').on(table.currentPeriodEnd)],
+);
+
 // One row per signed-in device. Deleting a row signs out only that device.
 export const sessions = pgTable(
   'sessions',
