@@ -14,13 +14,13 @@
 
 	const greeting = $derived(
 		onboardingState.firstName
-			? `Welcome to Talkingbirds, ${onboardingState.firstName} 👋`
-			: 'Welcome to Talkingbirds 👋'
+			? `Welcome to TalkingBirds, ${onboardingState.firstName} 👋`
+			: 'Welcome to TalkingBirds 👋'
 	);
 </script>
 
 <svelte:head>
-	<title>Home -  Talkingbirds</title>
+	<title>Home - TalkingBirds</title>
 </svelte:head>
 
 <div class="flex flex-wrap items-center justify-between gap-3">

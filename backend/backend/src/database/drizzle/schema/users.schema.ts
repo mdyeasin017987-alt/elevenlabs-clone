@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -50,6 +51,20 @@ export const users = pgTable('users', {
     .defaultNow()
     .notNull(),
 });
+
+/** One row per signed-in device, so signing in elsewhere keeps other sessions alive. */
+export const userSessions = pgTable(
+  'user_sessions',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('user_sessions_user_id_idx').on(table.userId)],
+);
 
 // Type inference
 export type User = typeof users.$inferSelect;

@@ -40,7 +40,7 @@ async function bootstrap() {  const app = await NestFactory.create<NestExpressAp
   app.useGlobalInterceptors(new ResponseInterceptor());
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Dohnilabs API')
+    .setTitle('TalkingBirds API')
     .setDescription('Authentication and text-to-speech API')
     .setVersion('1.0')
     .addBearerAuth()

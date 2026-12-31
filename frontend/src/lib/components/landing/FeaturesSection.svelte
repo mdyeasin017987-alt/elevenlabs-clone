@@ -35,9 +35,9 @@
 			</a>
 		</div>
 
-		<div class="studio-panel" aria-label="Preview of the talkingbirds text to speech studio">
+		<div class="studio-panel" aria-label="Preview of the TalkingBirds text to speech studio">
 			<aside class="studio-sidebar">
-				<div class="studio-brand"><TalkingbirdsMark size={28} /><span>talkingbirds</span></div>
+				<div class="studio-brand"><TalkingbirdsMark size={28} /><span>TalkingBirds</span></div>
 				<nav aria-label="Studio preview">
 					<div class="studio-link active"><span class="nav-signal"></span>Studio</div>
 					<div class="studio-link"><span class="nav-signal"></span>Voices</div>

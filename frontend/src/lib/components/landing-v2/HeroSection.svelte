@@ -1,3 +1,13 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { loadPlan, plan } from '#lib/plan.svelte';
+
+  // 'loading' counts as guest so the button never renders empty.
+  const loggedIn = $derived(plan.status !== 'loading' && plan.status !== 'guest');
+
+  onMount(() => void loadPlan());
+</script>
+
 <div class="max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 items-center gap-gutter-xl">
         <div class="lg:col-span-5 flex flex-col items-start gap-gutter-xl">
           <div class="flex flex-col gap-gutter-lg">
@@ -5,8 +15,8 @@
             <p class="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-prose">Turn any article, script, or study note into lifelike speech in seconds. Expressive characters and natural pacing built for everyone.</p>
           </div>
           <div class="flex flex-wrap items-center gap-gutter-lg pt-gutter-xs">
-            <a href="/sign-up" class="inline-flex items-center justify-center apple-pill-btn inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary h-12 px-gutter-xl font-label text-label-lg hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
-              <span>Try free</span>
+            <a href={loggedIn ? '/home' : '/sign-up'} class="inline-flex items-center justify-center apple-pill-btn inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary h-12 px-gutter-xl font-label text-label-lg hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+              <span>{loggedIn ? 'Home' : 'Try free'}</span>
             </a>
             <a href="#products" class="group inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface hover:text-light-on-surface-variant transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-full py-gutter-sm">
               <span>View products</span>
