@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { page } from '$app/state';
 	import { CircleHelp, Copy, House, LoaderCircle, LockKeyhole, ShieldCheck } from '@lucide/svelte';
 	import logo from '#lib/assets/talkingbirds-logo.jpg';
 	import { refreshSession } from '#lib/api/auth';
@@ -10,7 +11,7 @@
 	import { ink, tilt } from '#lib/components/payment/ink';
 	import { plans, receiverNumber, type PaymentMethod, type PlanId } from '#lib/payment/catalog';
 
-	let planId = $state<PlanId>('pro');
+	let planId = $state<PlanId>(plans.find((p) => p.id === page.url.searchParams.get('plan'))?.id ?? 'pro');
 	let method = $state<PaymentMethod>('bKash');
 	let email = $state<string | null>(null);
 	let checking = $state(true);
