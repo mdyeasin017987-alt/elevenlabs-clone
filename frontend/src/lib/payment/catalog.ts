@@ -5,6 +5,7 @@ export const plans = [
 ] as const;
 export const paymentMethods = ['bKash', 'Nagad', 'Rocket', 'Upay', 'Binance'] as const;
 export const receiverNumber = '01798735945';
+export const binanceNumber = '1026765783';
 
 export type PlanId = (typeof plans)[number]['id'];
 export type PaymentMethod = (typeof paymentMethods)[number];
