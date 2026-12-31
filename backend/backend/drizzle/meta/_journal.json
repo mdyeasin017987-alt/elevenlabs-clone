@@ -36,6 +36,13 @@
       "when": 1797856800000,
       "tag": "0004_auth_token_version",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798706922361,
+      "tag": "0005_boring_preak",
+      "breakpoints": true
     }
   ]
 }

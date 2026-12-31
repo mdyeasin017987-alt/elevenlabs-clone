@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { ArrowRight, Sparkles } from '@lucide/svelte';
 	import HomeHero from '#lib/components/home/HomeHero.svelte';
-	import NewModels from '#lib/components/home/NewModels.svelte';
+	//import NewModels from '#lib/components/home/NewModels.svelte';
 	import QuickAccess from '#lib/components/home/QuickAccess.svelte';
 	import TrendingVoices from '#lib/components/home/TrendingVoices.svelte';
 	import UpgradeHomeBanner from '#lib/components/shared/UpgradeHomeBanner.svelte';
@@ -43,5 +43,5 @@
 <UpgradeHomeBanner />
 <TrendingVoices />
 <QuickAccess />
-<NewModels />
+<!-- <NewModels /> -->
 <UsageCard />

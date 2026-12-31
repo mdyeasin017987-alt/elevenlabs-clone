@@ -6,4 +6,6 @@
 	<title>Models - TalkingBirds</title>
 </svelte:head>
 
-<ModelList />
+<div class="text-center text-muted-foreground">
+	coming soon
+</div>
