@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
 
 import { QUEUE, TTS_JOB } from '../queue.constants.js';
@@ -19,6 +19,16 @@ export class TtsQueueProcessor extends WorkerHost {
     private readonly ttsService: TtsService,
   ) {
     super();
+  }
+
+  @OnWorkerEvent('failed')
+  async onFailed(job: Job<GenerateTtsJobData> | undefined) {
+    if (!job) return;
+    try {
+      await this.ttsService.failInterrupted(job.data.generationId);
+    } catch (error) {
+      this.logger.error(`Could not mark ${job.data.generationId} as failed`, error);
+    }
   }
 
   async process(job: Job<GenerateTtsJobData>): Promise<void> {
