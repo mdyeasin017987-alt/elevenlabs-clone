@@ -3,13 +3,13 @@ import type { Voice, VoiceCategory, VoiceCloneConstraints } from '#lib/types/voi
 
 export const MOCK_MODELS: readonly TtsModel[] = [
 	{
-		id: 'vocalis-v3-multilingual',
-		name: 'TalkingBirds v3 (Multilingual)',
+		id: 'coming soon',
+		name: 'coming soon',
 		shortCode: 'v3',
 		description:
 			'Expressive multilingual synthesis tuned for Bangla, English, and cross-lingual narration with fine emotion control.',
 		isNew: true,
-		status: 'available',
+		status: 'coming soon',
 		tags: ['Multilingual', 'Higher Quality', 'More Expressive'],
 		supportedLanguages: ['bn-BD', 'en-US', 'en-GB', 'hi-IN', 'es-ES', 'fr-FR'],
 		maxInputLength: 5000,
@@ -27,61 +27,13 @@ export const MOCK_MODELS: readonly TtsModel[] = [
 		supportsCustomVoices: true
 	},
 	{
-		id: 'vocalis-flash-v2',
-		name: 'TalkingBirds Flash',
-		shortCode: 'Fl',
-		description:
-			'Low-latency speech model built for real-time previews, conversational agents, and rapid prototyping.',
-		isNew: false,
-		status: 'available',
-		tags: ['Fast', 'Multilingual'],
-		supportedLanguages: ['bn-BD', 'en-US', 'en-GB', 'hi-IN', 'es-ES'],
-		maxInputLength: 2500,
-		supportedOutputFormats: ['mp3', 'wav'],
-		defaultOutputFormat: 'mp3',
-		capabilities: {
-			speed: true,
-			pitch: true,
-			stability: true,
-			similarity: false,
-			style: false,
-			speakerBoost: false,
-			supportsCancel: true
-		},
-		supportsCustomVoices: false
-	},
-	{
-		id: 'vocalis-bangla-natural',
-		name: 'TalkingBirds Bangla Natural',
-		shortCode: 'বা',
-		description:
-			'Dedicated acoustic model optimized for natural Bangladeshi Bangla prosody, cadence, and mixed Bangla-English phrasing.',
-		isNew: false,
-		status: 'available',
-		tags: ['Bangla', 'Natural'],
-		supportedLanguages: ['bn-BD', 'en-US'],
-		maxInputLength: 3000,
-		supportedOutputFormats: ['mp3', 'wav', 'ogg'],
-		defaultOutputFormat: 'mp3',
-		capabilities: {
-			speed: true,
-			pitch: true,
-			stability: true,
-			similarity: true,
-			style: false,
-			speakerBoost: true,
-			supportsCancel: true
-		},
-		supportsCustomVoices: true
-	},
-	{
-		id: 'vocalis-legacy-v1',
-		name: 'TalkingBirds Classic v1',
+		id: 'coming soon',
+		name: 'coming soon',
 		shortCode: 'v1',
-		description: 'Legacy synthesis engine scheduled for retirement.',
+		description: '',
 		isNew: false,
-		status: 'deprecated',
-		tags: ['Deprecated'],
+		status: 'coming soon',
+		tags: ['Coming soon'],
 		supportedLanguages: ['en-US'],
 		maxInputLength: 1000,
 		supportedOutputFormats: ['mp3'],
