@@ -2,21 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, asc, count, desc, eq, gte, inArray, sql, sum } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import {
-  billingSubscriptions,
-  ttsGenerations,
-  usageLedger,
-} from '../db/schema.js';
+import { ttsGenerations, usageLedger } from '../db/schema.js';
 import { ModelsService } from '../models/models.service.js';
 import { resolvePagination, toPaginated } from '../common/utils/pagination.js';
 import type { UsageHistoryQueryDto } from './dto/usage-history-query.dto.js';
 import type { EstimateUsageQueryDto } from './dto/estimate-usage-query.dto.js';
-import { getPaidPlan } from '../billing/billing-plans.js';
 
 /**
  * Credits model: 1 credit = 1 character of input text.
- * Users get the active plan's monthly credits or USAGE_MONTHLY_CREDITS,
- * plus any "grant" rows in the ledger.
+ * Every user gets USAGE_MONTHLY_CREDITS per calendar month (UTC), plus any
+ * "grant" rows in the ledger. There is no billing yet, so only one plan exists.
  */
 @Injectable()
 export class UsageService {
@@ -32,15 +27,6 @@ export class UsageService {
     db: Pick<DatabaseService['db'], 'select'> = this.database.db,
   ) {
     const { start, reset } = this.currentPeriod();
-    const [subscription] = await db
-      .select()
-      .from(billingSubscriptions)
-      .where(eq(billingSubscriptions.userId, userId))
-      .limit(1);
-    const activePlan =
-      subscription && subscription.currentPeriodEnd > new Date()
-        ? getPaidPlan(subscription.planId)
-        : undefined;
 
     // Net credits spent this month (negative deltas = spending, refunds are positive).
     const [spent] = await db
@@ -90,15 +76,13 @@ export class UsageService {
         ),
       );
 
-    const creditsLimit =
-      (activePlan?.includedCreditsPerMonth ?? this.monthlyCredits()) +
-      Number(granted?.total ?? 0);
+    const creditsLimit = this.monthlyCredits() + Number(granted?.total ?? 0);
     const creditsUsed = Math.max(0, -Number(spent?.net ?? 0));
     const pendingCredits = Number(pending?.total ?? 0);
 
     return {
-      planId: activePlan?.id ?? 'free',
-      planName: activePlan?.name ?? 'Free',
+      planId: 'free',
+      planName: 'Free',
       creditsRemaining: Math.max(0, creditsLimit - creditsUsed - pendingCredits),
       creditsUsed,
       creditsLimit,

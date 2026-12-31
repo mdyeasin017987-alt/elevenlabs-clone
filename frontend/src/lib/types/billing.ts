@@ -3,7 +3,6 @@ export interface BillingPlan {
 	readonly name: string;
 	readonly description: string;
 	readonly priceMonthlyUsdCents: number;
-	readonly priceBdt?: number;
 	readonly includedCreditsPerMonth: number;
 	readonly features: readonly string[];
 	readonly available: boolean;
@@ -22,11 +21,6 @@ export interface BillingSubscription {
 
 export interface BillingSessionResult {
 	readonly url: string;
-}
-
-export interface BillingPaymentVerification {
-	readonly order_id: string;
-	readonly status: string;
 }
 
 export interface BillingInvoice {

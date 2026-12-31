@@ -1,14 +1,12 @@
 import {
 	billingInvoiceSchema,
 	billingPlanSchema,
-	billingPaymentVerificationSchema,
 	billingSessionSchema,
 	billingSubscriptionSchema,
 	s
 } from '#lib/schemas/index.js';
 import type {
 	BillingInvoice,
-	BillingPaymentVerification,
 	BillingPlan,
 	BillingSessionResult,
 	BillingSubscription
@@ -63,21 +61,6 @@ export async function createBillingPortalSession(
 		method: 'POST',
 		path: '/billing/portal-session',
 		schema: billingSessionSchema,
-		signal: ctx?.signal,
-		fetchImpl: ctx?.fetchImpl,
-		mockSessionHint: ctx?.mockSessionHint
-	});
-}
-
-export async function verifyBillingPayment(
-	orderId: string,
-	ctx?: CallContext
-): Promise<Result<BillingPaymentVerification>> {
-	return apiClient.request({
-		method: 'GET',
-		path: '/billing/payment/verify',
-		query: { order_id: orderId },
-		schema: billingPaymentVerificationSchema,
 		signal: ctx?.signal,
 		fetchImpl: ctx?.fetchImpl,
 		mockSessionHint: ctx?.mockSessionHint
