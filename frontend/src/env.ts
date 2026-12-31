@@ -78,6 +78,12 @@ export const variables = defineEnvVars({
 		description: 'API execution mode: live (real NestJS backend) or mock (explicit local demo mode).',
 		schema: validateApiMode
 	},
+	DATABASE_URL: {
+		public: false,
+		static: false,
+		description: 'PostgreSQL connection string used by server-side payment verification.',
+		schema: trimOptional
+	},
 	PUBLIC_SENTRY_DSN: {
 		public: true,
 		static: false,

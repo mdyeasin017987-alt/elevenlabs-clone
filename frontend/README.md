@@ -83,3 +83,12 @@ restrictions.
 
 The Projects page and voice cloning are not available because the backend does not
 provide those workflows.
+
+## Payment verification
+
+The standalone `/payment-verification` page accepts bKash, Nagad, Rocket, Upay, and
+Binance transaction IDs. Set the server-only `DATABASE_URL` in `frontend/.env` and
+apply `src/lib/server/payment-transactions.sql` to that PostgreSQL database before
+using it. The form action saves each ID once with `PENDING` status; check a submitted
+transaction with `GET /api/verify-trx?trx_id=<transaction-id>`. Update the row's
+`status` to `VERIFIED` or `REJECTED` from your trusted admin workflow.
