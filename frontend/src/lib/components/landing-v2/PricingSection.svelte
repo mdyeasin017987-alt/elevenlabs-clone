@@ -59,7 +59,7 @@
                 </li>
               </ul>
             </div>
-            <button type="button" class="w-full h-11 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-lg text-light-on-surface hover:border-light-primary transition-colors duration-state-change">Choose Plus</button>
+            <a href="/payment-verification?plan=plus" class="inline-flex items-center justify-center w-full h-11 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-lg text-light-on-surface hover:border-light-primary transition-colors duration-state-change">Choose Plus</a>
           </article>
           <article class="rounded-xl bg-light-primary text-light-on-primary p-gutter-lg flex flex-col justify-between gap-gutter-lg shadow-lg">
             <div class="flex flex-col gap-gutter-md">
@@ -87,7 +87,7 @@
                 </li>
               </ul>
             </div>
-            <button type="button" class="w-full h-11 rounded-full bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change active:scale-[0.98]">Choose Pro</button>
+            <a href="/payment-verification?plan=pro" class="inline-flex items-center justify-center w-full h-11 rounded-full bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change active:scale-[0.98]">Choose Pro</a>
           </article>
           <article class="rounded-xl bg-light-surface-container-low border border-light-outline-variant/50 p-gutter-lg flex flex-col justify-between gap-gutter-lg">
             <div class="flex flex-col gap-gutter-md">
@@ -115,7 +115,7 @@
                 </li>
               </ul>
             </div>
-            <button type="button" class="w-full h-11 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-lg text-light-on-surface hover:border-light-primary transition-colors duration-state-change">Choose Max</button>
+            <a href="/payment-verification?plan=max" class="inline-flex items-center justify-center w-full h-11 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-lg text-light-on-surface hover:border-light-primary transition-colors duration-state-change">Choose Max</a>
           </article>
         </div>
         <div class="rounded-xl bg-light-surface-container-low border border-light-outline-variant/50 overflow-hidden">
