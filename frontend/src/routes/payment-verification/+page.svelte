@@ -9,7 +9,7 @@
 	import MethodPicker from '#lib/components/payment/MethodPicker.svelte';
 	import PlanPicker from '#lib/components/payment/PlanPicker.svelte';
 	import { ink, tilt } from '#lib/components/payment/ink';
-	import { plans, receiverNumber, type PaymentMethod, type PlanId } from '#lib/payment/catalog';
+	import { plans, receiverNumber, binanceNumber ,type PaymentMethod, type PlanId } from '#lib/payment/catalog';
 
 	let planId = $state<PlanId>(plans.find((p) => p.id === page.url.searchParams.get('plan'))?.id ?? 'pro');
 	let method = $state<PaymentMethod>('bKash');
@@ -91,6 +91,9 @@
 						<canvas {@attach ink} class="absolute inset-0 -z-10 size-full" aria-hidden="true"></canvas>
 						<div>
 							<p class="text-sm text-neutral-300">{method} থেকে এই নম্বরে ৳{amount} পাঠান</p>
+							{#if method == 'binance'}
+							<p class="text-3xl font-extrabold">{binanceNumber}</p>
+							{/if}
 							<p class="text-3xl font-extrabold">{receiverNumber}</p>
 						</div>
 						<button type="button" onclick={copy} class="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-black"><Copy class="size-4" />{copied ? 'Copied' : 'Copy'}</button>
