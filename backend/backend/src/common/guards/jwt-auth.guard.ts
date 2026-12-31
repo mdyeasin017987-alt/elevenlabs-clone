@@ -9,6 +9,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 import type { User } from '../../db/schema.js';
+import { SessionsService } from '../../auth/sessions.service.js';
 import { UsersService } from '../../users/users.service.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 
@@ -19,6 +20,7 @@ export class JwtAuthGuard implements CanActivate {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly users: UsersService,
+    private readonly sessions: SessionsService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -35,7 +37,7 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Access token is missing');
     }
 
-    let payload: { sub: string; tokenVersion?: number; sid?: string };
+    let payload: { sub: string; sid?: string; tokenVersion?: number };
     try {
       payload = await this.jwt.verifyAsync(token, {
         secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
@@ -49,8 +51,8 @@ export class JwtAuthGuard implements CanActivate {
     if ((payload.tokenVersion ?? 0) !== user.tokenVersion) {
       throw new UnauthorizedException('Session has been revoked');
     }
-    // Logout removes the session row, which also ends this device's access token.
-    if (!payload.sid || !(await this.users.findSession(payload.sid))) {
+
+    if (!payload.sid || !(await this.sessions.exists(payload.sid, user.id))) {
       throw new UnauthorizedException('Session has been revoked');
     }
 

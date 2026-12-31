@@ -162,7 +162,6 @@ export class GoogleOAuthService {
       passwordHash: null,
       verificationToken: null,
       verificationTokenExpiresAt: null,
-      refreshTokenHash: null,
       tokenVersion: user.tokenVersion + 1,
     }),
   });

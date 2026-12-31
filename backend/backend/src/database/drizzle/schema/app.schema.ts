@@ -8,6 +8,7 @@ import {
   real,
   jsonb,
   uniqueIndex,
+  index,
 } from 'drizzle-orm/pg-core';
 
 import { users } from './users.schema.js';
@@ -93,6 +94,21 @@ export const usageLedger = pgTable('usage_ledger', {
   description: text('description').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+// One row per signed-in device. Deleting a row signs out only that device.
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    refreshTokenHash: text('refresh_token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('sessions_user_id_idx').on(table.userId)],
+);
 
 export type Task = typeof tasks.$inferSelect;
 export type NewTask = typeof tasks.$inferInsert;

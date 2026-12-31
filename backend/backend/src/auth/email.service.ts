@@ -14,12 +14,12 @@ export class EmailService {
     this.resend = new Resend(this.configService.get('RESEND_API_KEY'));
     this.from =
       this.configService.get<string>('EMAIL_FROM') ??
-      `TalkingBirds <${SANDBOX_SENDER}>`;
+      `Dohnilabs <${SANDBOX_SENDER}>`;
 
     if (this.from.includes(SANDBOX_SENDER)) {
       this.logger.warn(
         "EMAIL_FROM is not set. Resend's sandbox sender can only deliver to the Resend account owner. " +
-          'Verify a domain in Resend and set EMAIL_FROM="TalkingBirds <no-reply@your-domain.com>".',
+          'Verify a domain in Resend and set EMAIL_FROM="Dohnilabs <no-reply@your-domain.com>".',
       );
     }
   }
@@ -73,6 +73,19 @@ export class EmailService {
         <p>Click the link below to reset your password. This link expires in 1 hour.</p>
         <a href="${url}">Reset Password</a>
         <p>If you didn't request a password reset, you can safely ignore this email.</p>
+      `,
+    );
+  }
+
+  sendAccountExistsEmail(email: string): Promise<boolean> {
+    return this.send(
+      email,
+      'You already have an account',
+      `
+        <h2>You already have an account</h2>
+        <p>Someone tried to sign up with this email. If it was you, sign in with Google or your password.</p>
+        <p><a href="${this.frontendUrl()}/sign-in">Sign in</a> or <a href="${this.frontendUrl()}/forgot-password">set a new password</a></p>
+        <p>If it wasn't you, you can safely ignore this email.</p>
       `,
     );
   }
