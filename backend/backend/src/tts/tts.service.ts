@@ -229,7 +229,9 @@ export class TtsService {
       .where(eq(ttsGenerations.id, generationId))
       .limit(1);
 
-    if (!generation || generation.status !== 'queued') {
+    // BullMQ locks a job to one worker and hands it out again only when that
+    // worker stalled, so a row left in 'processing' is safe to pick up.
+    if (!generation || !['queued', 'processing'].includes(generation.status)) {
       return;
     }
 
@@ -242,7 +244,7 @@ export class TtsService {
       .where(
         and(
           eq(ttsGenerations.id, generationId),
-          eq(ttsGenerations.status, 'queued'),
+          inArray(ttsGenerations.status, ['queued', 'processing']),
         ),
       )
       .returning();
@@ -429,8 +431,9 @@ export class TtsService {
       });
 
       if (!completed) {
-        // The generation was cancelled while the provider was working.
-        await this.audioStorage.remove(audioPath);
+        // Cancelled, or another run finished first. That run uses the same
+        // file path, so keep the file if the row is completed.
+        await this.removeUnlessCompleted(generation.id, audioPath);
         return;
       }
 
@@ -450,7 +453,7 @@ export class TtsService {
 
       if (audioPath) {
         try {
-          await this.audioStorage.remove(audioPath);
+          await this.removeUnlessCompleted(generation.id, audioPath);
         } catch (cleanupError) {
           this.logger.warn(
             `Could not remove incomplete audio for ${generation.id}`,
@@ -480,6 +483,33 @@ export class TtsService {
           ),
         );
     }
+  }
+
+  /** Called when BullMQ gives up on a job, so its credits are released. */
+  async failInterrupted(generationId: string): Promise<void> {
+    await this.database.db
+      .update(ttsGenerations)
+      .set({
+        status: 'failed',
+        errorCode: 'GENERATION_INTERRUPTED',
+        errorMessage: 'Generation was interrupted. Please try again.',
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(ttsGenerations.id, generationId),
+          inArray(ttsGenerations.status, ['queued', 'processing']),
+        ),
+      );
+  }
+
+  private async removeUnlessCompleted(id: string, audioPath: string) {
+    const [row] = await this.database.db
+      .select({ status: ttsGenerations.status })
+      .from(ttsGenerations)
+      .where(eq(ttsGenerations.id, id))
+      .limit(1);
+    if (row?.status !== 'completed') await this.audioStorage.remove(audioPath);
   }
 
   private recordGeneration(
