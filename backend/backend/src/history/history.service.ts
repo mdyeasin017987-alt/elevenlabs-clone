@@ -1,5 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, count, desc, eq, gte, ilike, lte, or } from 'drizzle-orm';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { and, asc, count, desc, eq, gte, ilike, lt, lte, ne, or } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { ttsGenerations } from '../db/schema.js';
 import type { TtsGeneration } from '../db/schema.js';
@@ -87,9 +91,26 @@ export class HistoryService {
 
     if (!generation) throw new NotFoundException('History item not found');
 
-    await this.database.db
+    // One conditional delete, so a worker cannot start between check and delete.
+    // A row stuck in 'processing' for 30 minutes (crashed worker) may be deleted.
+    const deleted = await this.database.db
       .delete(ttsGenerations)
-      .where(eq(ttsGenerations.id, id));
+      .where(
+        and(
+          eq(ttsGenerations.id, id),
+          or(
+            ne(ttsGenerations.status, 'processing'),
+            lt(ttsGenerations.updatedAt, new Date(Date.now() - 30 * 60_000)),
+          ),
+        ),
+      )
+      .returning({ id: ttsGenerations.id });
+
+    if (!deleted.length) {
+      throw new ConflictException(
+        'This audio is still being generated. Try again when it finishes.',
+      );
+    }
     await this.audioStorage.remove(generation.audioPath);
 
     return { message: 'History item deleted successfully' };
