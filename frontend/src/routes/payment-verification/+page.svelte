@@ -18,8 +18,9 @@
 	let busy = $state(false);
 	let done = $state(false);
 	let message = $state('');
-	let copied = $state(false);
+	let copied = $state('');
 	const amount = $derived(plans.find((p) => p.id === planId)!.amount);
+	const payTo = $derived(method === 'Binance' ? binanceNumber : receiverNumber);
 
 	async function loadUser() {
 		const session = await refreshSession();
@@ -48,8 +49,9 @@
 	};
 
 	async function copy() {
-		await navigator.clipboard.writeText(receiverNumber);
-		copied = true;
+		const value = payTo;
+		await navigator.clipboard.writeText(value);
+		copied = value;
 	}
 </script>
 
@@ -90,13 +92,12 @@
 					<div {@attach tilt} class="relative isolate flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-2xl bg-black p-4 text-white transition-transform">
 						<canvas {@attach ink} class="absolute inset-0 -z-10 size-full" aria-hidden="true"></canvas>
 						<div>
-							<p class="text-sm text-neutral-300">{method} থেকে এই নম্বরে ৳{amount} পাঠান</p>
-							{#if method == 'Binance'}
-							<p class="text-3xl font-extrabold">{binanceNumber}</p>
-							{/if}
-							<p class="text-3xl font-extrabold">{receiverNumber}</p>
+							<p class="text-sm text-neutral-300">
+								{method === 'Binance' ? `এই Binance ID-তে ৳${amount}-এর সমমূল্য পাঠান` : `${method} থেকে এই নম্বরে ৳${amount} পাঠান`}
+							</p>
+							<p class="text-3xl font-extrabold">{payTo}</p>
 						</div>
-						<button type="button" onclick={copy} class="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-black"><Copy class="size-4" />{copied ? 'Copied' : 'Copy'}</button>
+						<button type="button" onclick={copy} class="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-black"><Copy class="size-4" />{copied === payTo ? 'Copied' : 'Copy'}</button>
 					</div>
 
 					<label class="block text-sm font-semibold">Transaction ID

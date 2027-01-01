@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -310,7 +311,8 @@ export class TtsService {
         and(
           eq(ttsGenerations.id, id),
           eq(ttsGenerations.userId, userId),
-          inArray(ttsGenerations.status, ['queued', 'processing']),
+          // Once the engine has started, the GPU cost is already being spent.
+          eq(ttsGenerations.status, 'queued'),
         ),
       )
       .returning();
@@ -335,9 +337,15 @@ export class TtsService {
       }
     }
 
-    return this.toResponse(
-      cancelled ?? (await this.findOwned(userId, id)),
-    );
+    const result = cancelled ?? (await this.findOwned(userId, id));
+
+    if (result.status === 'processing') {
+      throw new ConflictException(
+        'Generation has already started and cannot be cancelled',
+      );
+    }
+
+    return this.toResponse(result);
   }
 
   private async enqueueGeneration(generationId: string): Promise<void> {
