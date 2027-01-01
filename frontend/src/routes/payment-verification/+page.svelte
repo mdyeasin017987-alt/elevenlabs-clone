@@ -91,7 +91,7 @@
 						<canvas {@attach ink} class="absolute inset-0 -z-10 size-full" aria-hidden="true"></canvas>
 						<div>
 							<p class="text-sm text-neutral-300">{method} থেকে এই নম্বরে ৳{amount} পাঠান</p>
-							{#if method == 'binance'}
+							{#if method == 'Binance'}
 							<p class="text-3xl font-extrabold">{binanceNumber}</p>
 							{/if}
 							<p class="text-3xl font-extrabold">{receiverNumber}</p>
