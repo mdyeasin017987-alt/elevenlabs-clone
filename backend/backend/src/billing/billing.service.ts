@@ -6,8 +6,8 @@ const PLANS = [
     name: 'Free',
     description: 'Explore Bangla and English voices with monthly starter credits.',
     priceMonthlyUsdCents: 0,
-    includedCreditsPerMonth: 10000,
-    features: ['10,000 credits / month', 'Standard voice library', 'MP3 downloads'],
+    includedCreditsPerMonth: 6000,
+    features: ['6,000 credits / month', 'Standard voice library', 'MP3 downloads'],
     available: true,
   },
   {
