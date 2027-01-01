@@ -8,10 +8,17 @@ import { resolvePagination, toPaginated } from '../common/utils/pagination.js';
 import type { UsageHistoryQueryDto } from './dto/usage-history-query.dto.js';
 import type { EstimateUsageQueryDto } from './dto/estimate-usage-query.dto.js';
 
+const PLAN_BY_RANK = [
+  { id: 'free', name: 'Free' },
+  { id: 'plus', name: 'Plus' },
+  { id: 'pro', name: 'Pro' },
+  { id: 'max', name: 'Max' },
+];
+
 /**
  * Credits model: 1 credit = 1 character of input text.
  * Every user gets USAGE_MONTHLY_CREDITS per calendar month (UTC), plus any
- * "grant" rows in the ledger. There is no billing yet, so only one plan exists.
+ * "grant" rows in the ledger. Paid plans come from manually approved payments (grant rows).
  */
 @Injectable()
 export class UsageService {
@@ -41,7 +48,15 @@ export class UsageService {
       );
 
     const [granted] = await db
-      .select({ total: sum(usageLedger.creditsDelta) })
+      .select({
+        total: sum(usageLedger.creditsDelta),
+        // payment-transactions.sql-এর grant description থেকে সবচেয়ে বড় plan
+        planRank: sql<number>`coalesce(max(case
+          when ${usageLedger.description} like 'Max plan %' then 3
+          when ${usageLedger.description} like 'Pro plan %' then 2
+          when ${usageLedger.description} like 'Plus plan %' then 1
+          else 0 end), 0)`,
+      })
       .from(usageLedger)
       .where(
         and(
@@ -80,9 +95,11 @@ export class UsageService {
     const creditsUsed = Math.max(0, -Number(spent?.net ?? 0));
     const pendingCredits = Number(pending?.total ?? 0);
 
+    const plan = PLAN_BY_RANK[Number(granted?.planRank ?? 0)] ?? PLAN_BY_RANK[0];
+
     return {
-      planId: 'free',
-      planName: 'Free',
+      planId: plan.id,
+      planName: plan.name,
       creditsRemaining: Math.max(0, creditsLimit - creditsUsed - pendingCredits),
       creditsUsed,
       creditsLimit,
@@ -172,7 +189,7 @@ export class UsageService {
   private monthlyCredits(): number {
     const value = Number(this.configService.get('USAGE_MONTHLY_CREDITS'));
 
-    return Number.isFinite(value) && value > 0 ? value : 10000;
+    return Number.isFinite(value) && value > 0 ? value : 6000;
   }
 
   /** Current calendar month in UTC: [start, reset). */
