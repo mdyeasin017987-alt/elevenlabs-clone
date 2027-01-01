@@ -30,7 +30,12 @@
 			onclick={() => (selected = method)}
 			class="rounded-2xl border border-neutral-200 p-2 text-xs aria-pressed:border-2 aria-pressed:border-black aria-pressed:font-bold"
 		>
-			<img src={`/payments/${method.toLowerCase()}.svg`} alt="" class="mx-auto mb-1 h-11 w-full object-contain" />
+			{#if method === 'Rocket'}
+				<!-- rocket.svg নেই; official logo যোগ করলে এই {#if} সরিয়ে দিন -->
+				<Smartphone class="mx-auto mb-1 h-11 w-7" aria-hidden="true" />
+			{:else}
+				<img src={`/payments/${method.toLowerCase()}.svg`} alt="" class="mx-auto mb-1 h-11 w-full object-contain" />
+			{/if}
 			{method}
 		</button>
 	{/each}
