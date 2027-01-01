@@ -3,43 +3,44 @@ import type { Voice, VoiceCategory, VoiceCloneConstraints } from '#lib/types/voi
 
 export const MOCK_MODELS: readonly TtsModel[] = [
 	{
-		id: 'coming soon',
-		name: 'coming soon',
-		shortCode: 'v3',
+		id: 'maya3',
+		name: 'Maya3',
+		shortCode: 'M3',
 		description:
-			'Expressive multilingual synthesis tuned for Bangla, English, and cross-lingual narration with fine emotion control.',
-		isNew: true,
-		status: 'coming soon',
-		tags: ['Multilingual', 'Higher Quality', 'More Expressive'],
-		supportedLanguages: ['bn-BD', 'en-US', 'en-GB', 'hi-IN', 'es-ES', 'fr-FR'],
-		maxInputLength: 5000,
-		supportedOutputFormats: ['mp3', 'wav', 'ogg'],
-		defaultOutputFormat: 'mp3',
+			'Bangla and English text-to-speech using the Maya3 inference service.',
+		isNew: false,
+		status: 'available',
+		tags: ['Bangla', 'English'],
+		supportedLanguages: ['bn-BD', 'en-US', 'en-GB'],
+		maxInputLength: 2000,
+		supportedOutputFormats: ['wav'],
+		defaultOutputFormat: 'wav',
 		capabilities: {
-			speed: true,
+			speed: false,
 			pitch: false,
-			stability: true,
-			similarity: true,
-			style: true,
-			speakerBoost: true,
+			stability: false,
+			similarity: false,
+			style: false,
+			speakerBoost: false,
 			supportsCancel: true
 		},
-		supportsCustomVoices: true
+		supportsCustomVoices: false
 	},
 	{
-		id: 'coming soon',
-		name: 'coming soon',
-		shortCode: 'v1',
-		description: '',
+		id: 'fish-s3-pro',
+		name: 'Fish Audio S3 Pro',
+		shortCode: 'FISH',
+		description:
+			'Fish Audio hosted API. Requires server configuration and a configured reference voice.',
 		isNew: false,
-		status: 'coming soon',
-		tags: ['Coming soon'],
-		supportedLanguages: ['en-US'],
-		maxInputLength: 1000,
-		supportedOutputFormats: ['mp3'],
+		status: 'beta',
+		tags: ['Bangla', 'English', 'Beta'],
+		supportedLanguages: ['bn-BD', 'en-US', 'en-GB'],
+		maxInputLength: 5000,
+		supportedOutputFormats: ['mp3', 'wav', 'pcm'],
 		defaultOutputFormat: 'mp3',
 		capabilities: {
-			speed: true,
+			speed: false,
 			pitch: false,
 			stability: false,
 			similarity: false,
@@ -47,7 +48,7 @@ export const MOCK_MODELS: readonly TtsModel[] = [
 			speakerBoost: false,
 			supportsCancel: false
 		},
-		supportsCustomVoices: false
+		supportsCustomVoices: true
 	}
 ];
 
@@ -73,8 +74,7 @@ export const MOCK_VOICES: readonly Voice[] = [
 		sampleText: 'আসুন, আপনার গল্পটা শুরু করা যাক। আজকের দিনটি নতুন সম্ভাবনার।',
 		isPublic: true,
 		isUserOwned: false,
-		supportedModelIds: ['vocalis-v3-multilingual', 'vocalis-bangla-natural', 'vocalis-flash-v2'],
-		usesLabel: '640K uses',
+		supportedModelIds: ['maya3', 'fish-s3-pro'],
 		demoPitch: 1.15,
 		demoRate: 1
 	},
@@ -91,7 +91,7 @@ export const MOCK_VOICES: readonly Voice[] = [
 		sampleText: 'প্রতিটি নতুন দিন নিয়ে আসে নতুন সম্ভাবনা ও শেখার সুযোগ।',
 		isPublic: true,
 		isUserOwned: false,
-		supportedModelIds: ['vocalis-v3-multilingual', 'vocalis-bangla-natural', 'vocalis-flash-v2'],
+		supportedModelIds: ['maya3', 'fish-s3-pro'],
 		demoPitch: 0.85,
 		demoRate: 1
 	},
@@ -108,7 +108,7 @@ export const MOCK_VOICES: readonly Voice[] = [
 		sampleText: 'এই মুহূর্তটিকে মনে রাখুন, কারণ এখান থেকেই নতুন অধ্যায়ের শুরু।',
 		isPublic: true,
 		isUserOwned: false,
-		supportedModelIds: ['vocalis-v3-multilingual', 'vocalis-bangla-natural'],
+		supportedModelIds: ['maya3', 'fish-s3-pro'],
 		demoPitch: 1.25,
 		demoRate: 0.96
 	},
@@ -125,7 +125,7 @@ export const MOCK_VOICES: readonly Voice[] = [
 		sampleText: 'চলুন, একসাথে এমন কিছু তৈরি করি যা মানুষের দৈনন্দিন জীবন সহজ করবে।',
 		isPublic: true,
 		isUserOwned: false,
-		supportedModelIds: ['vocalis-v3-multilingual', 'vocalis-bangla-natural', 'vocalis-flash-v2'],
+		supportedModelIds: ['maya3', 'fish-s3-pro'],
 		demoPitch: 0.95,
 		demoRate: 1.06
 	},
@@ -142,8 +142,7 @@ export const MOCK_VOICES: readonly Voice[] = [
 		sampleText: 'Welcome back. Let me walk you through the highlights of your audio workspace.',
 		isPublic: true,
 		isUserOwned: false,
-		supportedModelIds: ['vocalis-v3-multilingual', 'vocalis-flash-v2'],
-		usesLabel: '1.2M uses',
+		supportedModelIds: ['maya3', 'fish-s3-pro'],
 		demoPitch: 1.18,
 		demoRate: 0.96
 	},
@@ -160,8 +159,7 @@ export const MOCK_VOICES: readonly Voice[] = [
 		sampleText: 'Let us build something thoughtful that audiences remember long after listening.',
 		isPublic: true,
 		isUserOwned: false,
-		supportedModelIds: ['vocalis-v3-multilingual', 'vocalis-flash-v2'],
-		usesLabel: '980K uses',
+		supportedModelIds: ['maya3', 'fish-s3-pro'],
 		demoPitch: 0.9,
 		demoRate: 1
 	},
@@ -178,8 +176,7 @@ export const MOCK_VOICES: readonly Voice[] = [
 		sampleText: 'Hi there! It is great to have you here. Let us generate your first clip.',
 		isPublic: true,
 		isUserOwned: false,
-		supportedModelIds: ['vocalis-v3-multilingual', 'vocalis-flash-v2'],
-		usesLabel: '765K uses',
+		supportedModelIds: ['maya3', 'fish-s3-pro'],
 		demoPitch: 1.1,
 		demoRate: 1.04
 	},
@@ -196,8 +193,7 @@ export const MOCK_VOICES: readonly Voice[] = [
 		sampleText: 'Here is a concise overview of this quarter performance and next milestones.',
 		isPublic: true,
 		isUserOwned: false,
-		supportedModelIds: ['vocalis-v3-multilingual', 'vocalis-flash-v2'],
-		usesLabel: '622K uses',
+		supportedModelIds: ['maya3', 'fish-s3-pro'],
 		demoPitch: 0.98,
 		demoRate: 0.96
 	},
@@ -214,8 +210,7 @@ export const MOCK_VOICES: readonly Voice[] = [
 		sampleText: 'In a world full of noise, clarity and warmth always stand apart.',
 		isPublic: true,
 		isUserOwned: false,
-		supportedModelIds: ['vocalis-v3-multilingual', 'vocalis-flash-v2'],
-		usesLabel: '590K uses',
+		supportedModelIds: ['maya3', 'fish-s3-pro'],
 		demoPitch: 0.74,
 		demoRate: 0.92
 	}

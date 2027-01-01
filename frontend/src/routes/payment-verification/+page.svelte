@@ -72,8 +72,8 @@
 
 		{#if done}
 			<div class="px-6 py-14 text-center" aria-live="polite">
-				<p class="inline-block rounded-full bg-black px-4 py-1 text-sm font-semibold text-white">Pending Verification</p>
-				<p class="mt-4">৩০ মিনিট অপেক্ষা করুন, আমরা আপনাকে মেসেজ দিয়ে আপনার Trx কমপ্লিট করে দিব।</p>
+				<p class="inline-block rounded-full bg-black px-4 py-1 text-sm font-semibold text-white">Pending review</p>
+				<p class="mt-4">আপনার Transaction ID জমা হয়েছে। যাচাই হলে এই মাসের সর্বোচ্চ অনুমোদিত প্ল্যানের ক্রেডিট সীমা প্রযোজ্য হবে।</p>
 			</div>
 		{:else}
 			<form method="POST" use:enhance={submit} class="grid gap-6 p-5 lg:grid-cols-2 lg:gap-10 lg:px-8">
@@ -111,7 +111,7 @@
 					{#if !checking && !email}<a href="/sign-in" class="block text-sm font-bold underline">Sign in করুন</a>{/if}
 
 					<button disabled={busy || checking} class="flex w-full items-center justify-center gap-2 rounded-full bg-black py-4 text-lg font-extrabold text-white disabled:opacity-60">
-						{#if busy}<LoaderCircle class="size-5 animate-spin" />Submitting…{:else}<LockKeyhole class="size-5" />Verify Payment{/if}
+						{#if busy}<LoaderCircle class="size-5 animate-spin" />Submitting…{:else}<LockKeyhole class="size-5" />Submit for review{/if}
 					</button>
 				</section>
 			</form>

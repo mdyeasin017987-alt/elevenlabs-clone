@@ -16,7 +16,7 @@
               <span class="font-title text-title-lg text-light-on-surface">TalkingBirds</span>
             </a>
             <p class="font-body text-body-md text-light-on-surface-variant text-pretty max-w-sm">
-              Lifelike text to speech for creators, students, and studios—built with expressive character voices.
+              Generate speech from text in Bangla and English with the models and voices available in TalkingBirds.
             </p>
             <div class="inline-flex items-center gap-gutter-sm rounded-full bg-light-surface-container-low border border-light-outline-variant/70 px-gutter-md py-gutter-xs">
               <span class="w-2 h-2 rounded-full bg-light-primary" aria-hidden="true"></span>
@@ -27,19 +27,19 @@
             <div class="flex flex-col gap-gutter-md">
               <h3 class="font-label text-label-sm uppercase tracking-wider text-light-outline">Product</h3>
               <ul class="flex flex-col gap-gutter-sm">
-                <li><a href="#about" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Voices</a></li>
+                <li><a href="/voices" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Voices</a></li>
                 <li><a href="#products" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Showcase</a></li>
-                <li><a href="#about" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Studio</a></li>
-                <li><a href="#pricing" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Compare TTS</a></li>
+                <li><a href="/studio" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Studio</a></li>
+                <li><a href="/history" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">History</a></li>
               </ul>
             </div>
             <div class="flex flex-col gap-gutter-md">
-              <h3 class="font-label text-label-sm uppercase tracking-wider text-light-outline">Plans</h3>
+              <h3 class="font-label text-label-sm uppercase tracking-wider text-light-outline">Monthly credits</h3>
               <ul class="flex flex-col gap-gutter-sm">
-                <li><a href="#pricing" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Free · 6,000 cr</a></li>
-                <li><a href="#pricing" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Plus · 129 tk</a></li>
-                <li><a href="#pricing" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Pro · 299 tk</a></li>
-                <li><a href="#pricing" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Max · 499 tk</a></li>
+                <li><a href="#pricing" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Free · 6,000 / month</a></li>
+                <li><a href="#pricing" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Plus · 20,000 / month</a></li>
+                <li><a href="#pricing" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Pro · 60,000 / month</a></li>
+                <li><a href="#pricing" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Max · 100,000 / month</a></li>
               </ul>
             </div>
             <div class="flex flex-col gap-gutter-md">

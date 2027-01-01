@@ -14,7 +14,7 @@
 </script>
 
 <svelte:head>
-  <title>TalkingBirds — Text to Speech for Everyone</title>
+  <title>TalkingBirds — Text to Speech in Bangla and English</title>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">

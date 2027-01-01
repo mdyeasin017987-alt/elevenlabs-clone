@@ -25,7 +25,6 @@ export interface VoiceCatalogEntry {
   isPublic: boolean;
   isUserOwned: boolean;
   supportedModelIds: string[];
-  usesLabel?: string;
   demoPitch?: number;
   demoRate?: number;
   engineVoice?: string;
@@ -55,7 +54,6 @@ export const VOICES: VoiceCatalogEntry[] = [
     isPublic: true,
     isUserOwned: false,
     supportedModelIds: ['maya3', 'fish-s3-pro'],
-    usesLabel: '640K uses',
     demoPitch: 1.15,
     demoRate: 1
   },
@@ -128,7 +126,6 @@ export const VOICES: VoiceCatalogEntry[] = [
     isPublic: true,
     isUserOwned: false,
     supportedModelIds: ['maya3', 'fish-s3-pro'],
-    usesLabel: '1.2M uses',
     demoPitch: 1.18,
     demoRate: 0.96
   },
@@ -147,7 +144,6 @@ export const VOICES: VoiceCatalogEntry[] = [
     isPublic: true,
     isUserOwned: false,
     supportedModelIds: ['maya3', 'fish-s3-pro'],
-    usesLabel: '980K uses',
     demoPitch: 0.9,
     demoRate: 1
   },
@@ -166,7 +162,6 @@ export const VOICES: VoiceCatalogEntry[] = [
     isPublic: true,
     isUserOwned: false,
     supportedModelIds: ['maya3', 'fish-s3-pro'],
-    usesLabel: '765K uses',
     demoPitch: 1.1,
     demoRate: 1.04
   },
@@ -185,7 +180,6 @@ export const VOICES: VoiceCatalogEntry[] = [
     isPublic: true,
     isUserOwned: false,
     supportedModelIds: ['maya3', 'fish-s3-pro'],
-    usesLabel: '622K uses',
     demoPitch: 0.98,
     demoRate: 0.96
   },
@@ -204,7 +198,6 @@ export const VOICES: VoiceCatalogEntry[] = [
     isPublic: true,
     isUserOwned: false,
     supportedModelIds: ['maya3', 'fish-s3-pro'],
-    usesLabel: '590K uses',
     demoPitch: 0.74,
     demoRate: 0.92
   }

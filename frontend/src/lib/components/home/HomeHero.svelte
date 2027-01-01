@@ -4,25 +4,25 @@
 
 	const slides = [
 		{
-			title: 'Instant Voice Cloning',
-			accent: 'in Seconds',
-			text: 'Clone any voice with just a few seconds of audio.',
-			cta: { label: 'Try Now', href: '/cloning' },
-			more: { label: 'Learn More', href: '/voices' }
-		},
-		{
-			title: 'Natural Text to Speech',
-			accent: 'in Any Language',
-			text: 'Type anything, pick a voice and listen instantly.',
-			cta: { label: 'Try Now', href: '/studio' },
+			title: 'Text to Speech',
+			accent: 'in Bangla & English',
+			text: 'Generate audio from your text with the voices and models available in TalkingBirds.',
+			cta: { label: 'Open Studio', href: '/studio' },
 			more: { label: 'Browse Voices', href: '/voices' }
 		},
 		{
-			title: 'Your Audio Library',
-			accent: 'in One Place',
-			text: 'Find and replay every generated voice-over in your history.',
+			title: 'Explore Available Voices',
+			accent: 'Before You Generate',
+			text: 'Browse voice details and preview sample text with your browser’s speech voices.',
+			cta: { label: 'Browse Voices', href: '/voices' },
+			more: { label: 'Open Studio', href: '/studio' }
+		},
+		{
+			title: 'Review Your Generations',
+			accent: 'From History',
+			text: 'Check generation status and access audio from completed jobs.',
 			cta: { label: 'View History', href: '/history' },
-			more: { label: 'Browse Voices', href: '/voices' }
+			more: { label: 'Open Studio', href: '/studio' }
 		}
 	];
 
@@ -36,14 +36,14 @@
 </script>
 
 <Card
-	class="relative gap-0 overflow-hidden border-0 bg-linear-to-br from-brand/5 via-brand/10 to-brand/25 px-5 pt-8 pb-12 shadow-sm sm:px-16 sm:pt-12 sm:pb-14"
+	class="relative gap-0 overflow-hidden border-0 bg-linear-to-br from-brand/5 via-brand/10 to-brand/25 px-5 pt-8 pb-16 shadow-sm sm:px-16 sm:pt-12 sm:pb-14"
 	aria-roledescription="carousel"
 	aria-label="Featured"
 >
 	<Button
 		variant="outline"
 		size="icon"
-		class="absolute top-1/2 left-3 z-10 hidden -translate-y-1/2 rounded-full bg-background/80 sm:inline-flex"
+		class="absolute top-1/2 left-3 z-10 hidden size-11 -translate-y-1/2 rounded-full bg-background/80 sm:inline-flex"
 		aria-label="Previous slide"
 		onclick={() => go(-1)}
 	>
@@ -86,7 +86,7 @@
 	<Button
 		variant="outline"
 		size="icon"
-		class="absolute top-1/2 right-3 z-10 hidden -translate-y-1/2 rounded-full bg-background/80 sm:inline-flex"
+		class="absolute top-1/2 right-3 z-10 hidden size-11 -translate-y-1/2 rounded-full bg-background/80 sm:inline-flex"
 		aria-label="Next slide"
 		onclick={() => go(1)}
 	>
@@ -97,8 +97,8 @@
 		{#each slides as _, i}
 			<Button
 				variant="ghost"
-				size="icon-xs"
-				class="size-5 rounded-full p-0 hover:bg-transparent"
+				size="icon"
+				class="size-11 rounded-full p-0 hover:bg-transparent"
 				aria-label={`Go to slide ${i + 1}`}
 				aria-current={i === index}
 				onclick={() => (index = i)}
@@ -106,5 +106,26 @@
 				<span class="h-1.5 rounded-full transition-[width,background-color] {i === index ? 'w-5 bg-foreground' : 'w-1.5 bg-foreground/25'}"></span>
 			</Button>
 		{/each}
+	</div>
+
+	<div class="absolute inset-x-2 bottom-3 flex justify-between sm:hidden">
+		<Button
+			variant="outline"
+			size="icon"
+			class="size-11 rounded-full bg-background/80"
+			aria-label="Previous slide"
+			onclick={() => go(-1)}
+		>
+			<ChevronLeft />
+		</Button>
+		<Button
+			variant="outline"
+			size="icon"
+			class="size-11 rounded-full bg-background/80"
+			aria-label="Next slide"
+			onclick={() => go(1)}
+		>
+			<ChevronRight />
+		</Button>
 	</div>
 </Card>

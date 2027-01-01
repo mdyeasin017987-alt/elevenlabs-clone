@@ -22,51 +22,39 @@ const BIRDS = { pip: '/talkingbirds/pip.webp',rio: '/talkingbirds/rio.webp',sunn
     (function () {
       var birds = [
         {
-          name: 'Pip • Friendly',
-          badge: 'Expressive Warmth',
+          name: 'Browser sample 1',
           img: BIRDS.pip,
-          alt: 'Pip cartoon parrot voice mascot',
-          duration: '0:08',
-          quote: '"Hey there! Paste your notes or story here—I\'ll read it aloud with natural warmth and rhythm."'
+          alt: 'TalkingBirds mascot',
+          quote: 'This is a short browser speech preview, separate from generated TalkingBirds audio.'
         },
         {
-          name: 'Rio • Upbeat',
-          badge: 'Crisp & Energetic',
+          name: 'Browser sample 2',
           img: BIRDS.rio,
-          alt: 'Rio cartoon macaw voice mascot',
-          duration: '0:07',
-          quote: '"Good morning! Let\'s turn your blog post into a crisp, energetic podcast in one click."'
+          alt: 'TalkingBirds mascot',
+          quote: 'Choose a supported voice and model in Studio to generate speech from your text.'
         },
         {
-          name: 'Sunny • Bright',
-          badge: 'Playful Storyteller',
+          name: 'Browser sample 3',
           img: BIRDS.sunny,
-          alt: 'Sunny cartoon cockatoo voice mascot',
-          duration: '0:08',
-          quote: '"Ready to bring your characters to life? Every word lands with clear emotion and timing."'
+          alt: 'TalkingBirds mascot',
+          quote: 'Generated audio and its status are available in your generation history.'
         },
         {
-          name: 'Ruby • Bold',
-          badge: 'Studio Narrator',
+          name: 'Browser sample 4',
           img: BIRDS.ruby,
-          alt: 'Ruby cartoon red bird voice mascot',
-          duration: '0:07',
-          quote: '"Sharp, confident, and easy to follow—ideal for product demos, explainers, and reels."'
+          alt: 'TalkingBirds mascot',
+          quote: 'Preview sample text with your browser’s speech voices before generating audio.'
         },
         {
-          name: 'Ollie • Calm',
-          badge: 'Focused Narration',
+          name: 'Browser sample 5',
           img: BIRDS.ollie,
-          alt: 'Ollie cartoon owl voice mascot',
-          duration: '0:09',
-          quote: '"Take a breath and listen. I\'m built for long articles, bedtime stories, and focused study."'
+          alt: 'TalkingBirds mascot',
+          quote: 'One credit covers one character in the trimmed text submitted for generation.'
         }
       ];
 
       var currentIndex = 0;
       var isPlaying = false;
-      var progressInterval = null;
-      var elapsedSeconds = 0;
       var speeds = ['1.0x', '1.2x', '1.5x'];
       var speedIndex = 0;
 
@@ -75,7 +63,6 @@ const BIRDS = { pip: '/talkingbirds/pip.webp',rio: '/talkingbirds/rio.webp',sunn
       var nextPeekImg = document.getElementById('peek-next-img');
       var voiceName = document.getElementById('voice-name');
       var transcript = document.getElementById('bird-transcript');
-      var playerTime = document.getElementById('player-time');
       var playerToggle = document.getElementById('player-toggle');
       var playerIcon = document.getElementById('player-icon');
       var speedToggle = document.getElementById('speed-toggle');
@@ -99,9 +86,6 @@ const BIRDS = { pip: '/talkingbirds/pip.webp',rio: '/talkingbirds/rio.webp',sunn
         nextPeekImg.src = birds[nextIndex].img;
         voiceName.textContent = bird.name;
         transcript.textContent = bird.quote;
-        elapsedSeconds = 0;
-        playerTime.textContent = '0:00 / ' + bird.duration;
-
         stopPlayback();
       }
 
@@ -109,10 +93,6 @@ const BIRDS = { pip: '/talkingbirds/pip.webp',rio: '/talkingbirds/rio.webp',sunn
         isPlaying = false;
         playerIcon.textContent = 'play_arrow';
         playerToggle.setAttribute('aria-label', 'Play voice sample');
-        if (progressInterval) {
-          clearInterval(progressInterval);
-          progressInterval = null;
-        }
         try {
           if (window.speechSynthesis) {
             window.speechSynthesis.cancel();
@@ -124,21 +104,12 @@ const BIRDS = { pip: '/talkingbirds/pip.webp',rio: '/talkingbirds/rio.webp',sunn
         isPlaying = true;
         playerIcon.textContent = 'pause';
         playerToggle.setAttribute('aria-label', 'Pause voice sample');
-        var totalSec = parseInt(birds[currentIndex].duration.split(':')[1], 10) || 8;
-        progressInterval = setInterval(function () {
-          elapsedSeconds++;
-          if (elapsedSeconds >= totalSec) {
-            elapsedSeconds = 0;
-            stopPlayback();
-          }
-          var formatted = '0:0' + elapsedSeconds + ' / ' + birds[currentIndex].duration;
-          playerTime.textContent = formatted;
-        }, 1000);
-
         try {
           if (window.speechSynthesis) {
             var utter = new SpeechSynthesisUtterance(birds[currentIndex].quote.replace(/"/g, ''));
             utter.rate = parseFloat(speeds[speedIndex]);
+            utter.onend = stopPlayback;
+            utter.onerror = stopPlayback;
             window.speechSynthesis.speak(utter);
           }
         } catch (e) {}

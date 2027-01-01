@@ -23,6 +23,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import { HealthController } from './health/health.controller.js';
 import { BillingModule } from './billing/billing.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
 import { SentryModule } from '@sentry/nestjs/setup';
 import { BullModule } from '@nestjs/bullmq'
 import { ObserveModule, observeOptions } from './observability/observe.js';
@@ -109,6 +110,7 @@ ConfigModule.forRoot({
   TtsModule,
   HistoryModule,
   BillingModule,
+  PaymentsModule,
   ],
 controllers: [AppController, HealthController],
   providers: [

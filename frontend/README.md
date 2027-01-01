@@ -87,8 +87,12 @@ provide those workflows.
 ## Payment verification
 
 The standalone `/payment-verification` page accepts bKash, Nagad, Rocket, Upay, and
-Binance transaction IDs. Set the server-only `DATABASE_URL` in `frontend/.env` and
-apply `src/lib/server/payment-transactions.sql` to that PostgreSQL database before
-using it. The form action saves each ID once with `PENDING` status; check a submitted
-transaction with `GET /api/verify-trx?trx_id=<transaction-id>`. Update the row's
-`status` to `VERIFIED` or `REJECTED` from your trusted admin workflow.
+Binance transaction IDs. Payment records are stored by the NestJS backend using
+Drizzle and its configured PostgreSQL connection. Apply backend migrations with
+`bun run db:migrate` from `backend/backend` before using the page. The form action saves each transaction ID once with `PENDING` status. An
+authenticated admin can review pending submissions with
+`GET /api/v1/payments/transactions/pending`, then approve or reject one with
+`PATCH /api/v1/payments/transactions/<transaction-id>/review` and a JSON body
+such as `{"status":"VERIFIED"}`. Approval grants the selected plan's monthly
+credit limit once; a higher plan verified in the same UTC month sets the
+account's limit rather than stacking plan allowances.

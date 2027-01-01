@@ -1,8 +1,8 @@
 <section id="pricing" aria-label="Pricing and comparison" class="max-w-6xl mx-auto w-full flex flex-col gap-gutter-xl">
         <div class="flex flex-col items-center text-center gap-gutter-sm max-w-2xl mx-auto">
           <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">Transparent Pricing</span>
-          <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">Plans built for every voice.</h2>
-          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Start free with 6,000 monthly credits, or upgrade in local tk at a fraction of global TTS pricing.</p>
+          <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">Choose your monthly credit limit.</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">One credit covers each character in the submitted text after surrounding whitespace is trimmed. Pick a free allowance or submit a paid plan for manual review.</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
           <article class="rounded-xl bg-light-surface-container-low border border-light-outline-variant/50 p-gutter-lg flex flex-col justify-between gap-gutter-lg">
@@ -19,15 +19,15 @@
               <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">check</span>
-                  <span>15 expressive voices</span>
+                  <span>Generate speech in supported languages</span>
                 </li>
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">check</span>
-                  <span>Standard MP3 export</span>
+                  <span>Browse voices and preview samples</span>
                 </li>
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">check</span>
-                  <span>Personal projects</span>
+                  <span>Review generations in History</span>
                 </li>
               </ul>
             </div>
@@ -37,7 +37,7 @@
             <div class="flex flex-col gap-gutter-md">
               <div class="flex items-center justify-between">
                 <h3 class="font-title text-title-lg text-light-on-surface">Plus</h3>
-                <span class="rounded-full bg-light-surface px-gutter-sm py-gutter-xs font-mono text-mono-sm text-light-on-surface-variant shadow-sm">Creator</span>
+                <span class="rounded-full bg-light-surface px-gutter-sm py-gutter-xs font-mono text-mono-sm text-light-on-surface-variant shadow-sm">20,000 credits</span>
               </div>
               <div class="flex items-baseline gap-gutter-xs">
                 <span class="font-display text-headline-lg text-light-on-surface">129 tk</span>
@@ -47,15 +47,15 @@
               <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">check</span>
-                  <span>All 40+ character voices</span>
+                  <span>Monthly limit for text-to-speech</span>
                 </li>
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">check</span>
-                  <span>Speed &amp; pacing control</span>
+                  <span>Available models and voices</span>
                 </li>
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">check</span>
-                  <span>HD MP3 downloads</span>
+                  <span>Manual payment review</span>
                 </li>
               </ul>
             </div>
@@ -65,7 +65,7 @@
             <div class="flex flex-col gap-gutter-md">
               <div class="flex items-center justify-between">
                 <h3 class="font-title text-title-lg text-light-on-primary">Pro</h3>
-                <span class="rounded-full bg-light-surface text-light-on-surface px-gutter-sm py-gutter-xs font-mono text-mono-sm">Popular</span>
+                <span class="rounded-full bg-light-surface text-light-on-surface px-gutter-sm py-gutter-xs font-mono text-mono-sm">60,000 credits</span>
               </div>
               <div class="flex items-baseline gap-gutter-xs">
                 <span class="font-display text-headline-lg text-light-on-primary">299 tk</span>
@@ -75,15 +75,15 @@
               <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-primary/85">
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-primary" aria-hidden="true">check</span>
-                  <span>Priority voice synthesis</span>
+                  <span>Monthly limit for text-to-speech</span>
                 </li>
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-primary" aria-hidden="true">check</span>
-                  <span>Studio WAV + MP3 export</span>
+                  <span>Available models and voices</span>
                 </li>
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-primary" aria-hidden="true">check</span>
-                  <span>Full commercial license</span>
+                  <span>Manual payment review</span>
                 </li>
               </ul>
             </div>
@@ -93,7 +93,7 @@
             <div class="flex flex-col gap-gutter-md">
               <div class="flex items-center justify-between">
                 <h3 class="font-title text-title-lg text-light-on-surface">Max</h3>
-                <span class="rounded-full bg-light-surface px-gutter-sm py-gutter-xs font-mono text-mono-sm text-light-on-surface-variant shadow-sm">Studio</span>
+                <span class="rounded-full bg-light-surface px-gutter-sm py-gutter-xs font-mono text-mono-sm text-light-on-surface-variant shadow-sm">100,000 credits</span>
               </div>
               <div class="flex items-baseline gap-gutter-xs">
                 <span class="font-display text-headline-lg text-light-on-surface">499 tk</span>
@@ -103,87 +103,22 @@
               <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">check</span>
-                  <span>Batch script generation</span>
+                  <span>Monthly limit for text-to-speech</span>
                 </li>
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">check</span>
-                  <span>Developer API access</span>
+                  <span>Available models and voices</span>
                 </li>
                 <li class="flex items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">check</span>
-                  <span>Priority studio support</span>
+                  <span>Manual payment review</span>
                 </li>
               </ul>
             </div>
             <a href="/payment-verification?plan=max" class="inline-flex items-center justify-center w-full h-11 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-lg text-light-on-surface hover:border-light-primary transition-colors duration-state-change">Choose Max</a>
           </article>
         </div>
-        <div class="rounded-xl bg-light-surface-container-low border border-light-outline-variant/50 overflow-hidden">
-          <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant/50 flex flex-wrap items-center justify-between gap-gutter-sm">
-            <h3 class="font-title text-title-lg text-light-on-surface">How TalkingBirds compares</h3>
-            <span class="font-mono text-mono-sm text-light-on-surface-variant">TalkingBirds vs ElevenLabs vs Fish Audio</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-light-outline-variant/50">
-                  <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">Feature</th>
-                  <th scope="col" class="px-gutter-lg py-gutter-md bg-light-surface font-title text-title-lg text-light-on-surface">
-                    <span class="inline-flex items-center gap-gutter-sm">
-                      <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-light-primary text-light-on-primary">
-                        <span class="material-symbols-outlined text-label-sm" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">graphic_eq</span>
-                      </span>
-                      <span>TalkingBirds</span>
-                    </span>
-                  </th>
-                  <th scope="col" class="px-gutter-lg py-gutter-md font-title text-label-lg text-light-on-surface-variant">ElevenLabs</th>
-                  <th scope="col" class="px-gutter-lg py-gutter-md font-title text-label-lg text-light-on-surface-variant">Fish Audio</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-light-outline-variant/40 font-body text-body-md">
-                
-                <tr>
-                  <th scope="row" class="px-gutter-lg py-gutter-md font-label text-label-lg text-light-on-surface">Plus / Starter Tier</th>
-                  <td class="px-gutter-lg py-gutter-md bg-light-surface font-mono text-mono-sm text-light-on-surface font-semibold">129 tk / mo (20,000 cr)</td>
-                  <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-light-on-surface-variant">$6 / mo (30,000 cr)</td>
-                  <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-light-on-surface-variant">$15 / mo (250,000 cr)</td>
-                </tr>
-                <tr>
-                  <th scope="row" class="px-gutter-lg py-gutter-md font-label text-label-lg text-light-on-surface">Pro Tier</th>
-                  <td class="px-gutter-lg py-gutter-md bg-light-surface font-mono text-mono-sm text-light-on-surface font-semibold">299 tk / mo (60,000 cr)</td>
-                  <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-light-on-surface-variant">$22 / mo (121,000 cr)</td>
-                  <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-light-on-surface-variant">$100 / mo (2M cr)</td>
-                </tr>
-                <tr>
-                  <th scope="row" class="px-gutter-lg py-gutter-md font-label text-label-lg text-light-on-surface">Max / Scale Tier</th>
-                  <td class="px-gutter-lg py-gutter-md bg-light-surface font-mono text-mono-sm text-light-on-surface font-semibold">499 tk / mo (100,000 cr)</td>
-                  <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-light-on-surface-variant">$99 / mo (600,000 cr)</td>
-                  <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-light-on-surface-variant">$999 / mo (25M cr)</td>
-                </tr>
-                <tr>
-                  <th scope="row" class="px-gutter-lg py-gutter-md font-label text-label-lg text-light-on-surface">Local BDT (tk) Billing</th>
-                  <td class="px-gutter-lg py-gutter-md bg-light-surface text-light-on-surface">
-                    <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm">
-                      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">check_circle</span>
-                      <span>Supported</span>
-                    </span>
-                  </td>
-                  <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant">USD card only</td>
-                  <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant">USD card only</td>
-                </tr>
-                <tr>
-                  <th scope="row" class="px-gutter-lg py-gutter-md font-label text-label-lg text-light-on-surface">Studio WAV &amp; Commercial Use</th>
-                  <td class="px-gutter-lg py-gutter-md bg-light-surface text-light-on-surface">
-                    <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm">
-                      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">check_circle</span>
-                      <span>Pro &amp; Max</span>
-                    </span>
-                  </td>
-                  <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant">Starter &amp; up</td>
-                  <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant">Plus &amp; up</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <p class="mx-auto max-w-3xl text-center font-body text-body-sm text-light-on-surface-variant text-pretty">
+          Paid plans are not recurring subscriptions. After review, the highest plan verified this month sets your total monthly limit; paid credits do not stack with the free allowance or each other. The limit resets monthly, so submit a new payment to renew.
+        </p>
       </section>
