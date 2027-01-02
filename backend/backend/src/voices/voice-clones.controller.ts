@@ -159,7 +159,7 @@ export class VoiceClonesController {
     @CurrentUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.voiceClonesService.findOne(user.id, id);
+    return this.voiceClonesService.getOne(user.id, id);
   }
 
   @Patch(':id')
