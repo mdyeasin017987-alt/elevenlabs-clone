@@ -5,6 +5,7 @@ export const REFRESH_COOKIE = 'refresh_token';
 export const GOOGLE_STATE_COOKIE = 'google_oauth_state';
 export const AUTH_COOKIE_PATH = '/api/v1/auth';
 export const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+export const DEFAULT_COOKIE_SAME_SITE = 'lax';
 
 export function baseCookieOptions(config: ConfigService): CookieOptions {
   const sameSite = (config.get<string>('COOKIE_SAME_SITE') ?? 'lax') as

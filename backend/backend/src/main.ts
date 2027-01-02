@@ -6,10 +6,13 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
+import { ObserveInstrument } from './observability/observe.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 
-async function bootstrap() {  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+async function bootstrap() {  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+  instrument: ObserveInstrument,
+});
   const config = app.get(ConfigService);
 
   const trustProxy = config.get<string>('TRUST_PROXY');
@@ -23,6 +26,7 @@ async function bootstrap() {  const app = await NestFactory.create<NestExpressAp
   app.enableCors({
     origin: config.get<string>('CORS_ORIGIN'),
     credentials: true,
+    exposedHeaders: ['x-request-id'],
   });
   app.use(cookieParser());
   app.useGlobalPipes(
@@ -36,7 +40,7 @@ async function bootstrap() {  const app = await NestFactory.create<NestExpressAp
   app.useGlobalInterceptors(new ResponseInterceptor());
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Dohnilabs API')
+    .setTitle('TalkingBirds API')
     .setDescription('Authentication and text-to-speech API')
     .setVersion('1.0')
     .addBearerAuth()

@@ -1,4 +1,4 @@
-# Vocalis frontend
+# TalkingBirds frontend
 
 SvelteKit 5 + TypeScript + Tailwind CSS v4 + shadcn-svelte.
 
@@ -74,5 +74,25 @@ refresh the session before rendering, and the speech studio sends generations to
 backend TTS API. Maya3 supports Bangla; Fish Audio requires server-side provider
 configuration for English generation.
 
+The refresh token is stored in an `HttpOnly` cookie, so it is intentionally not
+visible through `document.cookie` or frontend JavaScript. The frontend sends it
+automatically with credentialed API requests. For local HTTP development, use
+`COOKIE_SAME_SITE=lax`; cross-site deployments require HTTPS and
+`COOKIE_SAME_SITE=none`, and may still be affected by browser third-party-cookie
+restrictions.
+
 The Projects page and voice cloning are not available because the backend does not
 provide those workflows.
+
+## Payment verification
+
+The standalone `/payment-verification` page accepts bKash, Nagad, Rocket, Upay, and
+Binance transaction IDs. Payment records are stored by the NestJS backend using
+Drizzle and its configured PostgreSQL connection. Apply backend migrations with
+`bun run db:migrate` from `backend/backend` before using the page. The form action saves each transaction ID once with `PENDING` status. An
+authenticated admin can review pending submissions with
+`GET /api/v1/payments/transactions/pending`, then approve or reject one with
+`PATCH /api/v1/payments/transactions/<transaction-id>/review` and a JSON body
+such as `{"status":"VERIFIED"}`. Approval grants the selected plan's monthly
+credit limit once; a higher plan verified in the same UTC month sets the
+account's limit rather than stacking plan allowances.

@@ -29,8 +29,9 @@ On startup, `DatabaseService` runs `SELECT 1`. A successful log says `Connected 
 
 ## 4. Migrations
 
-The authentication, tasks, projects, TTS generation, and usage tables are
-defined in the Drizzle schema. Generate and apply their migration:
+The authentication, tasks, projects, TTS generation, usage, and payment
+transaction tables are defined in the Drizzle schema. Generate and apply
+migrations:
 
 ```bash
 bun run db:generate

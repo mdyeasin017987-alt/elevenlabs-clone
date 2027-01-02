@@ -7,7 +7,7 @@ import type { VoiceClone } from '#lib/types/voice';
 import { createMockToneWavDataUri } from '#lib/utils/audio';
 
 export const MOCK_DEMO_CREDENTIALS = {
-	email: 'demo@vocalis.ai',
+	email: 'demo@talkingbirds.ai',
 	password: 'Password123!'
 } as const;
 
@@ -15,7 +15,7 @@ export const createInitialMockUser = (): AuthUser => ({
 	id: 'usr_demo_01',
 	email: MOCK_DEMO_CREDENTIALS.email,
 	fullName: 'Ariyan Rahman',
-	workspaceName: 'Vocalis Demo Workspace',
+	workspaceName: 'TalkingBirds Demo Workspace',
 	emailVerified: true,
 	onboardingCompleted: true,
 	role: 'creator',
@@ -36,13 +36,13 @@ export const createInitialMockPreferences = (): UserPreferences => ({
 });
 
 export const createInitialMockUsage = (): UsageSummary => ({
-	planId: 'starter',
-	planName: 'Starter (Demo)',
-	creditsRemaining: 8420,
+	planId: 'free',
+	planName: 'Free',
+	creditsRemaining: 4420,
 	creditsUsed: 1580,
-	creditsLimit: 10000,
+	creditsLimit: 6000,
 	charactersUsedThisMonth: 1580,
-	charactersLimit: 10000,
+	charactersLimit: 6000,
 	pendingCredits: 0,
 	resetAt: '2027-01-01T00:00:00.000Z',
 	resetTimezone: 'UTC'
@@ -59,8 +59,8 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			fullText: 'আজকের দিনটি সুন্দর হোক। আসুন নতুন কিছু তৈরি করি।',
 			voiceId: 'voice-ayesha',
 			voiceName: 'Ayesha',
-			modelId: 'vocalis-bangla-natural',
-			modelName: 'Vocalis Bangla Natural',
+			modelId: 'maya3',
+			modelName: 'Maya3',
 			languageCode: 'bn-BD',
 			status: 'completed',
 			outputFormat: 'wav',
@@ -78,8 +78,8 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			fullText: 'Meet the next generation of thoughtful Bangla and English audio experiences.',
 			voiceId: 'voice-adam',
 			voiceName: 'Adam',
-			modelId: 'vocalis-v3-multilingual',
-			modelName: 'Vocalis v3 (Multilingual)',
+			modelId: 'maya3',
+			modelName: 'Maya3',
 			languageCode: 'en-US',
 			status: 'completed',
 			outputFormat: 'wav',
@@ -97,8 +97,8 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			fullText: 'Your story, brought naturally to life across languages.',
 			voiceId: 'voice-sofia',
 			voiceName: 'Sofia',
-			modelId: 'vocalis-v3-multilingual',
-			modelName: 'Vocalis v3 (Multilingual)',
+			modelId: 'maya3',
+			modelName: 'Maya3',
 			languageCode: 'en-US',
 			status: 'completed',
 			outputFormat: 'wav',
@@ -116,8 +116,8 @@ export const createInitialMockHistory = (): HistoryItem[] => {
 			fullText: 'শুভ সকাল! আজ আপনার দিনটি ভালো কাটুক।',
 			voiceId: 'voice-rahim',
 			voiceName: 'Rahim',
-			modelId: 'vocalis-bangla-natural',
-			modelName: 'Vocalis Bangla Natural',
+			modelId: 'maya3',
+			modelName: 'Maya3',
 			languageCode: 'bn-BD',
 			status: 'completed',
 			outputFormat: 'wav',

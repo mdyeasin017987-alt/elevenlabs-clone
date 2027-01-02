@@ -76,4 +76,17 @@ export class EmailService {
       `,
     );
   }
+
+  sendAccountExistsEmail(email: string): Promise<boolean> {
+    return this.send(
+      email,
+      'You already have an account',
+      `
+        <h2>You already have an account</h2>
+        <p>Someone tried to sign up with this email. If it was you, sign in with Google or your password.</p>
+        <p><a href="${this.frontendUrl()}/sign-in">Sign in</a> or <a href="${this.frontendUrl()}/forgot-password">set a new password</a></p>
+        <p>If it wasn't you, you can safely ignore this email.</p>
+      `,
+    );
+  }
 }

@@ -15,7 +15,6 @@ export interface Voice {
 	readonly isPublic: boolean;
 	readonly isUserOwned: boolean;
 	readonly supportedModelIds: readonly string[];
-	readonly usesLabel?: string;
 	readonly demoPitch?: number;
 	readonly demoRate?: number;
 }

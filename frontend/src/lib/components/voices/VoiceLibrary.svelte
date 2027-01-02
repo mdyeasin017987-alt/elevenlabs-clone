@@ -29,8 +29,7 @@
 			lang,
 			sample: voice.sampleText,
 			pitch: voice.demoPitch ?? 1,
-			rate: voice.demoRate ?? 1,
-			uses: voice.usesLabel
+			rate: voice.demoRate ?? 1
 		};
 	}
 

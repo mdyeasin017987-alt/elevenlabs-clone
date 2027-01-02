@@ -37,7 +37,7 @@ export class AppStore {
 
 	// Ephemeral UI selection state scoped to this component tree (never SSR-global).
 	selectedVoiceId = $state('voice-ayesha');
-	selectedModelId = $state('vocalis-v3-multilingual');
+	selectedModelId = $state('maya3');
 	historyVersion = $state(0);
 
 	constructor(init: AppStoreInit) {

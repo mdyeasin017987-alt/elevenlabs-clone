@@ -11,7 +11,7 @@
 	}: { voice: Voice; selected?: boolean; onselect: (name: string) => void } = $props();
 </script>
 
-<Card class="flex-row items-center gap-3 px-4 py-4 transition-shadow hover:shadow-md {selected ? 'ring-2 ring-primary' : ''}">
+<Card class="flex-row items-center gap-3 px-4 py-4 {selected ? 'ring-2 ring-primary' : ''}">
 	<button
 		type="button"
 		class="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"

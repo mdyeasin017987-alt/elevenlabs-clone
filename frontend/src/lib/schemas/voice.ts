@@ -15,7 +15,6 @@ export const voiceSchema = s.object({
 	isPublic: s.boolean(),
 	isUserOwned: s.boolean(),
 	supportedModelIds: s.array(s.string()),
-	usesLabel: s.string().optional(),
 	demoPitch: s.number().optional(),
 	demoRate: s.number().optional()
 });

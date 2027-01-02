@@ -12,6 +12,10 @@
 	let { children }: LayoutProps = $props();
 	let checkingSession = $state(true);
 	let sessionError = $state('');
+	// Restore the sidebar state saved by Sidebar.Provider.
+	let sidebarOpen = $state(
+		typeof document === 'undefined' || !document.cookie.split('; ').includes('sidebar_state=false')
+	);
 
 	onDestroy(() => apiClient.setUnauthorizedHandler(undefined));
 		
@@ -53,7 +57,7 @@
 		<p role="alert" class="max-w-md text-sm text-destructive">{sessionError}</p>
 	</div>
 {:else}
-	<Sidebar.Provider>
+	<Sidebar.Provider bind:open={sidebarOpen}>
 		<AppSidebar />
 		<Sidebar.Inset class="min-w-0 bg-muted/30">
 			<AppHeader />

@@ -28,7 +28,7 @@
 </script>
 
 <svelte:head>
-	<title>Settings - Dohnilabs</title>
+	<title>Settings - TalkingBirds</title>
 </svelte:head>
 
 <section class="max-w-2xl space-y-6" aria-labelledby="settings-title">
@@ -39,7 +39,7 @@
 			<div class="space-y-1">
 				<CardTitle>Workspace Profile</CardTitle>
 				<CardDescription>
-					Personalization preferences saved during your Dohnilabs onboarding.
+					Personalization preferences saved during your TalkingBirds onboarding.
 				</CardDescription>
 			</div>
 			<Button href="/onboarding" variant="outline" size="sm" class="shrink-0 gap-1.5">

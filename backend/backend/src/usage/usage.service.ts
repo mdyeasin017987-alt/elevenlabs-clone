@@ -5,13 +5,24 @@ import { DatabaseService } from '../database/database.service.js';
 import { ttsGenerations, usageLedger } from '../db/schema.js';
 import { ModelsService } from '../models/models.service.js';
 import { resolvePagination, toPaginated } from '../common/utils/pagination.js';
+import {
+  FREE_MONTHLY_CREDITS,
+  PAYMENT_PLANS,
+} from '../billing/plan-catalog.js';
 import type { UsageHistoryQueryDto } from './dto/usage-history-query.dto.js';
 import type { EstimateUsageQueryDto } from './dto/estimate-usage-query.dto.js';
+
+const PLAN_BY_RANK = [
+  { id: 'free', name: 'Free' },
+  { id: 'plus', name: 'Plus' },
+  { id: 'pro', name: 'Pro' },
+  { id: 'max', name: 'Max' },
+] as const;
 
 /**
  * Credits model: 1 credit = 1 character of input text.
  * Every user gets USAGE_MONTHLY_CREDITS per calendar month (UTC), plus any
- * "grant" rows in the ledger. There is no billing yet, so only one plan exists.
+ * "grant" rows in the ledger. Paid plans come from manually approved payments (grant rows).
  */
 @Injectable()
 export class UsageService {
@@ -41,7 +52,16 @@ export class UsageService {
       );
 
     const [granted] = await db
-      .select({ total: sum(usageLedger.creditsDelta) })
+      .select({
+        // Highest purchased tier determines the displayed plan; all grant rows
+        // contribute credits because each verified payment is a separate purchase.
+        planRank: sql<number>`coalesce(max(case
+          when ${usageLedger.description} like 'Max plan %' then 3
+          when ${usageLedger.description} like 'Pro plan %' then 2
+          when ${usageLedger.description} like 'Plus plan %' then 1
+          else 0 end), 0)`,
+        grantedCredits: sql<number>`coalesce(sum(${usageLedger.creditsDelta}), 0)`,
+      })
       .from(usageLedger)
       .where(
         and(
@@ -76,13 +96,17 @@ export class UsageService {
         ),
       );
 
-    const creditsLimit = this.monthlyCredits() + Number(granted?.total ?? 0);
+    const plan = PLAN_BY_RANK[Number(granted?.planRank ?? 0)] ?? PLAN_BY_RANK[0];
+    const creditsLimit =
+      plan.id === 'free'
+        ? this.monthlyCredits()
+        : Number(granted?.grantedCredits ?? 0);
     const creditsUsed = Math.max(0, -Number(spent?.net ?? 0));
     const pendingCredits = Number(pending?.total ?? 0);
 
     return {
-      planId: 'free',
-      planName: 'Free',
+      planId: plan.id,
+      planName: plan.name,
       creditsRemaining: Math.max(0, creditsLimit - creditsUsed - pendingCredits),
       creditsUsed,
       creditsLimit,
@@ -172,7 +196,7 @@ export class UsageService {
   private monthlyCredits(): number {
     const value = Number(this.configService.get('USAGE_MONTHLY_CREDITS'));
 
-    return Number.isFinite(value) && value > 0 ? value : 10000;
+    return Number.isFinite(value) && value > 0 ? value : FREE_MONTHLY_CREDITS;
   }
 
   /** Current calendar month in UTC: [start, reset). */

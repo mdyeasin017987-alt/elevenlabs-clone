@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>{title} - Dohnilabs</title>
+	<title>{title} - TalkingBirds</title>
 </svelte:head>
 
 <main class="grid min-h-screen place-items-center p-6">

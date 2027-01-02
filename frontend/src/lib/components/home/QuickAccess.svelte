@@ -16,7 +16,7 @@
 	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
 		{#each items as item}
 			<a href={item.href} class="group block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-				<Card class="flex-row items-center gap-4 border-0 px-5 py-5 ring-0 transition-shadow group-hover:shadow-md {item.tone}">
+				<Card class="flex-row items-center gap-4 border-0 px-5 py-5 ring-0 {item.tone}">
 					<item.icon class="size-8 shrink-0" />
 					<div class="min-w-0 flex-1">
 						<h3 class="truncate text-sm font-semibold text-foreground">{item.title}</h3>

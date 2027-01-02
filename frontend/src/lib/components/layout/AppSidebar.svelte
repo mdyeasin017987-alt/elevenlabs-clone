@@ -7,6 +7,7 @@
 	import { getMe, logout, refreshSession } from '#lib/api';
 	import { BrandMark } from '#lib/components/ui';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import UpgradeSidebarCard from '#lib/components/shared/UpgradeSidebarCard.svelte';
 	import { currentUser } from '#lib/data/dashboard';
 	import { isActivePath, navGroups, settingsNavItem } from '#lib/data/navigation';
 	import { claimOnboarding, loadOnboarding, onboardingState, roleLabel } from '#lib/onboarding.svelte';
@@ -66,9 +67,9 @@
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton size="lg">
 					{#snippet child({ props })}
-						<a href="/" aria-label="Dohnilabs landing page" {...props}>
+						<a href="/" aria-label="TalkingBirds landing page" {...props}>
 							<BrandMark compact />
-							<span class="text-lg font-bold tracking-tight">Dohnilabs</span>
+							<span class="text-lg font-bold tracking-tight">TalkingBirds</span>
 						</a>
 					{/snippet}
 				</Sidebar.MenuButton>
@@ -130,6 +131,8 @@
 		</Sidebar.Menu>
 
 		<Sidebar.Separator />
+
+		<UpgradeSidebarCard variant="card" />
 
 		<Sidebar.Menu>
 			<Sidebar.MenuItem>

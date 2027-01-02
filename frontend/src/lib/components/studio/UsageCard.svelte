@@ -20,7 +20,12 @@
 	const remaining = $derived(summary?.creditsRemaining ?? 0);
 	const percent = $derived(
 		summary && summary.creditsLimit > 0
-			? Math.min(100, Math.round((summary.creditsUsed / summary.creditsLimit) * 100))
+			? Math.min(
+					100,
+					Math.round(
+						((summary.creditsUsed + summary.pendingCredits) / summary.creditsLimit) * 100
+					)
+				)
 			: 0
 	);
 </script>
@@ -40,11 +45,11 @@
 		{:else}
 			<div>
 				<p class="text-3xl font-extrabold tracking-tight">{remaining.toLocaleString()}</p>
-				<p class="text-sm text-muted-foreground">characters remaining this month</p>
+				<p class="text-sm text-muted-foreground">credits remaining this month</p>
 			</div>
-			<Progress value={percent} class="h-2" aria-label="Characters used this month" />
+			<Progress value={percent} class="h-2" aria-label="Credits used or reserved this month" />
 			<p class="text-xs text-muted-foreground">
-				{summary.creditsUsed.toLocaleString()} of {summary.creditsLimit.toLocaleString()} used ({percent}%)
+				{summary.creditsUsed.toLocaleString()} used · {summary.pendingCredits.toLocaleString()} reserved of {summary.creditsLimit.toLocaleString()} credits ({percent}%)
 			</p>
 		{/if}
 	</CardContent>

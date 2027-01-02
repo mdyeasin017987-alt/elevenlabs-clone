@@ -46,7 +46,7 @@
 </script>
 
 <svelte:head>
-	<title>Reset password · Dohnilabs</title>
+	<title>Reset password · TalkingBirds</title>
 </svelte:head>
 
 <main class="mx-auto flex min-h-screen max-w-lg items-center px-6">

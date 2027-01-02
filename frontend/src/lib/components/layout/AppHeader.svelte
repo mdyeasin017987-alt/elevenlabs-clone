@@ -4,6 +4,7 @@
 	import { Button, Separator } from '#lib/components/ui';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { titleForPath } from '#lib/data/navigation';
+	import NavPlanButton from '#lib/components/shared/NavPlanButton.svelte';
 </script>
 
 <header
@@ -18,4 +19,5 @@
 		<span class="sm:hidden">Generate</span>
 		<ArrowRight />
 	</Button>
+	<NavPlanButton />
 </header>

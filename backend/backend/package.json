@@ -4,10 +4,10 @@
 	"type": "module",
 	"scripts": {
 		"build": "nest build",
-		"start": "nest start",
-		"start:dev": "nest start --watch",
-		"start:debug": "nest start --debug --watch",
-		"start:prod": "node dist/src/main.js",
+		"start": "nest start --env-file .env",
+		"start:dev": "nest start --watch --env-file .env",
+		"start:debug": "nest start --debug --watch --env-file .env",
+		"start:prod": "node dist/main.js",
 		"test": "vitest run",
 		"test:e2e": "vitest run --config vitest.config.e2e.ts",
 		"lint": "oxlint src test",
@@ -17,6 +17,7 @@
 		"db:studio": "drizzle-kit studio"
 	},
 	"dependencies": {
+		"@aws-sdk/client-s3": "^3.1198.0",
 		"@google-cloud/text-to-speech": "^7.3.0",
 		"@neondatabase/serverless": "^1.2.2",
 		"@nestjs/bullmq": "^12.0.2",

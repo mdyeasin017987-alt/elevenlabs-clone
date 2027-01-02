@@ -9,6 +9,7 @@
 		Sun
 	} from '@lucide/svelte';
 	import { onMount } from 'svelte';
+	import posthog from 'posthog-js';
 	import { toggleMode } from 'mode-watcher';
 	import {
 		Badge,
@@ -105,6 +106,10 @@
 		});
 	}
 
+	function track(event: string, properties: Record<string, unknown>) {
+		if (posthog.__loaded) posthog.capture(event, properties);
+	}
+
 	function togglePurpose(id: PurposeId) {
 		if (selectedPurposes.includes(id)) {
 			selectedPurposes = selectedPurposes.filter((item) => item !== id);
@@ -126,6 +131,7 @@
 			}
 			attemptedStep = null;
 			persistDraft(false);
+			track('onboarding_step_completed', { step: 1, referral_source: source || null });
 			step = 2;
 			return;
 		}
@@ -137,6 +143,7 @@
 			}
 			attemptedStep = null;
 			persistDraft(false);
+			track('onboarding_step_completed', { step: 2, role });
 			step = 3;
 			return;
 		}
@@ -148,6 +155,7 @@
 			}
 			attemptedStep = null;
 			persistDraft(false);
+			track('onboarding_step_completed', { step: 3, purposes: [...selectedPurposes] });
 			step = 4;
 			return;
 		}
@@ -167,10 +175,18 @@
 	function completeSetup() {
 		attemptedStep = null;
 		persistDraft(true);
+		track('onboarding_completed', {
+			role,
+			purposes: [...selectedPurposes],
+			language,
+			referral_source: source || null,
+			product_updates_opt_in: updates
+		});
 		step = 5;
 	}
 
 	function handleSkip() {
+		track('onboarding_skipped', { step });
 		skipOnboarding();
 		goto('/home');
 	}
@@ -203,10 +219,6 @@
 			>
 				<div class="relative mb-6 flex size-20 items-center justify-center">
 					<span
-						class="absolute inset-0 animate-pulse rounded-full bg-brand/15 ring-8 ring-brand/5"
-						aria-hidden="true"
-					></span>
-					<span
 						class="relative flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md"
 					>
 						<Check class="size-7 stroke-[2.5]" />
@@ -222,7 +234,7 @@
 					You're all set{trimmedName ? `, ${trimmedName}` : ''}!
 				</h1>
 				<p class="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
-					Welcome to Dohnilabs. Your personalized voice workspace is ready—start generating speech or
+					Welcome to TalkingBirds. Your personalized voice workspace is ready—start generating speech or
 					cloning voices in seconds.
 				</p>
 
@@ -270,10 +282,10 @@
 				<a
 					href="/"
 					class="inline-flex items-center gap-2.5 rounded-lg py-1 pr-2 text-foreground transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-					aria-label="Dohnilabs home"
+					aria-label="TalkingBirds home"
 				>
 					<BrandMark compact />
-					<span class="text-lg font-bold tracking-tight">Dohnilabs</span>
+					<span class="text-lg font-bold tracking-tight">TalkingBirds</span>
 				</a>
 
 				<div class="flex items-center gap-1">
@@ -322,7 +334,7 @@
 						<div class="space-y-6 animate-in fade-in slide-in-from-bottom-1 duration-200">
 							<div class="space-y-1.5">
 								<h1 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">
-									Welcome to Dohnilabs
+									Welcome to TalkingBirds
 								</h1>
 								<p class="text-sm leading-relaxed text-muted-foreground">
 									Let's get started with a few simple details to personalize your experience.
@@ -352,7 +364,7 @@
 
 								<Field.Field>
 									<Field.Label for="onboarding-source">
-										How did you hear about Dohnilabs?
+										How did you hear about TalkingBirds?
 									</Field.Label>
 									<Select.Root type="single" bind:value={source}>
 										<Select.Trigger id="onboarding-source" class="h-10 w-full">
@@ -429,7 +441,7 @@
 							<div class="flex flex-wrap items-end justify-between gap-2">
 								<div class="space-y-1.5">
 									<h1 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">
-										What will you use Dohnilabs for?
+										What will you use TalkingBirds for?
 									</h1>
 									<p class="text-sm leading-relaxed text-muted-foreground">
 										Choose one or more options.
@@ -446,7 +458,7 @@
 								<div
 									class="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
 									role="group"
-									aria-label="Dohnilabs use cases"
+									aria-label="TalkingBirds use cases"
 								>
 									{#each PURPOSES as item}
 										{@const selected = selectedPurposes.includes(item.id)}
@@ -545,7 +557,7 @@
 											Receive product updates
 										</Field.Label>
 										<Field.Description class="text-xs">
-											Get the latest news, voice model releases, and tips from Dohnilabs.
+											Get the latest news, voice model releases, and tips from TalkingBirds.
 										</Field.Description>
 									</Field.Content>
 									<Switch id="onboarding-updates" bind:checked={updates} />

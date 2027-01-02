@@ -5,6 +5,7 @@
 	import { Button, Input } from '#lib/components/ui';
 	import * as Field from '#lib/components/ui/field';
 	import { getApiConfig } from '#lib/api/config';
+	import posthog from 'posthog-js';
 
 	let email = $state('');
 	let password = $state('');
@@ -63,7 +64,7 @@
 	<Field.Group>
 		<div class="flex flex-col gap-1">
 			<h1 class="text-2xl font-bold tracking-tight">Welcome back</h1>
-			<p class="text-sm text-balance text-muted-foreground">Sign in to your Dohnilabs account</p>
+			<p class="text-sm text-balance text-muted-foreground">Sign in to your TalkingBirds account</p>
 		</div>
 		{#if notice}
 			<p role="status" class="rounded-md border border-border bg-muted px-3 py-2 text-sm">{notice}</p>
@@ -91,7 +92,7 @@
 			<div class="absolute inset-0 flex items-center"><span class="w-full border-t"></span></div>
 			<div class="relative flex justify-center"><span class="bg-background px-3 text-xs text-muted-foreground">OR CONTINUE WITH</span></div>
 		</div>
-		<a href={`${getApiConfig().apiBaseUrl}/auth/google`} class="flex h-10 w-full items-center justify-center gap-3 rounded-md border border-input bg-background text-sm font-medium transition-colors hover:bg-muted">
+		<a href={`${getApiConfig().apiBaseUrl}/auth/google`} onclick={() => posthog.__loaded && posthog.capture('oauth_sign_in_started', { provider: 'google', page: 'sign_in' })} class="flex h-10 w-full items-center justify-center gap-3 rounded-md border border-input bg-background text-sm font-medium transition-colors hover:bg-muted">
 			Continue with Google
 		</a>
 		<Field.Field>

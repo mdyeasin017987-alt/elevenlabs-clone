@@ -477,7 +477,7 @@ export async function handleMockRequest(ctx: MockRequestContext): Promise<MockRe
 							sampleText: `Hello! This is ${clone.name}, created in mock cloning mode.`,
 							isPublic: false,
 							isUserOwned: true,
-							supportedModelIds: ['vocalis-v3-multilingual', 'vocalis-bangla-natural'],
+							supportedModelIds: ['fish-s3-pro'],
 							demoPitch: 1.02,
 							demoRate: 1
 						});
@@ -590,7 +590,7 @@ export async function handleMockRequest(ctx: MockRequestContext): Promise<MockRe
 							sampleText: `Hello! This is ${clone.name}, created in mock cloning mode.`,
 							isPublic: false,
 							isUserOwned: true,
-							supportedModelIds: ['vocalis-v3-multilingual', 'vocalis-bangla-natural'],
+							supportedModelIds: ['fish-s3-pro'],
 							demoPitch: 1.02,
 							demoRate: 1
 						});

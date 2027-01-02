@@ -3,6 +3,7 @@ import {
   Catch,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import type { ArgumentsHost } from '@nestjs/common';
 import type { Request, Response } from 'express';
@@ -10,6 +11,8 @@ import { SentryExceptionCaptured } from '@sentry/nestjs';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(HttpExceptionFilter.name);
+
   @SentryExceptionCaptured()
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
@@ -45,6 +48,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
       : status === 400 ? 'VALIDATION_ERROR'
       : status >= 500 ? 'INTERNAL_ERROR'
       : 'REQUEST_ERROR';
+
+    if (status >= 500) {
+      this.logger.error(
+        `${request.method} ${request.path} -> ${status}`,
+        exception instanceof Error ? exception.stack : String(exception),
+      );
+    }
 
     response.status(status).json({
       success: false,

@@ -5,6 +5,7 @@
 	import * as Field from '#lib/components/ui/field';
 	import { prefillOnboardingName } from '#lib/onboarding.svelte';
 	import { getApiConfig } from '#lib/api/config';
+	import posthog from 'posthog-js';
 
 	let fullName = $state('');
 	let email = $state('');
@@ -54,7 +55,7 @@
 	<Field.Group>
 		<div class="flex flex-col gap-1">
 			<h1 class="text-2xl font-bold tracking-tight">Create your account</h1>
-			<p class="text-sm text-balance text-muted-foreground">Start creating realistic voices with Dohnilabs</p>
+			<p class="text-sm text-balance text-muted-foreground">Start creating realistic voices with TalkingBirds</p>
 		</div>
 		{#if errorMessage}
 			<p role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{errorMessage}</p>
@@ -103,6 +104,7 @@
 
 <a
   href={`${getApiConfig().apiBaseUrl}/auth/google`}
+  onclick={() => posthog.__loaded && posthog.capture('oauth_sign_in_started', { provider: 'google', page: 'sign_up' })}
   class="flex h-10 w-full items-center justify-center gap-3 rounded-md border border-input bg-background text-sm font-medium transition-colors hover:bg-muted"
 >
   <svg

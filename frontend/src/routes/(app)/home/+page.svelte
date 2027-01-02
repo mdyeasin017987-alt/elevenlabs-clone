@@ -2,9 +2,10 @@
 	import { onMount } from 'svelte';
 	import { ArrowRight, Sparkles } from '@lucide/svelte';
 	import HomeHero from '#lib/components/home/HomeHero.svelte';
-	import NewModels from '#lib/components/home/NewModels.svelte';
+	//import NewModels from '#lib/components/home/NewModels.svelte';
 	import QuickAccess from '#lib/components/home/QuickAccess.svelte';
 	import TrendingVoices from '#lib/components/home/TrendingVoices.svelte';
+	import UpgradeHomeBanner from '#lib/components/shared/UpgradeHomeBanner.svelte';
 	import UsageCard from '#lib/components/studio/UsageCard.svelte';
 	import { Badge, Button } from '#lib/components/ui';
 	import { loadOnboarding, onboardingState, roleLabel } from '#lib/onboarding.svelte';
@@ -13,13 +14,13 @@
 
 	const greeting = $derived(
 		onboardingState.firstName
-			? `Welcome to Dohnilabs, ${onboardingState.firstName} 👋`
-			: 'Welcome to Dohnilabs 👋'
+			? `Welcome to TalkingBirds, ${onboardingState.firstName} 👋`
+			: 'Welcome to TalkingBirds 👋'
 	);
 </script>
 
 <svelte:head>
-	<title>Home - Dohnilabs</title>
+	<title>Home - TalkingBirds</title>
 </svelte:head>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -39,7 +40,8 @@
 </div>
 
 <HomeHero />
+<UpgradeHomeBanner />
 <TrendingVoices />
 <QuickAccess />
-<NewModels />
+<!-- <NewModels /> -->
 <UsageCard />
