@@ -45,8 +45,8 @@ export class VoiceClonesService {
       throw new BadRequestException('Invalid reference transcript');
     }
 
-    if (!languageCode || languageCode.length > 20) {
-      throw new BadRequestException('Invalid language code');
+    if (!/^(as|bn|en|gu|hi|kn|ml|mr|or|pa|ta|te)(-[A-Z]{2})?$/.test(languageCode)) {
+      throw new BadRequestException('Unsupported language code');
     }
 
     if (input.consentConfirmed !== true) {
@@ -225,6 +225,10 @@ export class VoiceClonesService {
     };
   }
 
+  async getOne(userId: string, id: string) {
+    return this.toPublic(await this.findOne(userId, id));
+  }
+
   async findAll(userId: string) {
     const rows = await this.database.db
       .select()
@@ -236,6 +240,11 @@ export class VoiceClonesService {
   }
 
   async findOne(userId: string, id: string) {
+    // A non-UUID id would make Postgres throw a 500.
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException('Voice clone not found');
+    }
+
     const [row] = await this.database.db
       .select()
       .from(voiceClones)
@@ -288,48 +297,24 @@ export class VoiceClonesService {
   async remove(userId: string, id: string) {
     const voice = await this.findOne(userId, id);
 
+    // A registration stuck for 15+ minutes (server restart) may be deleted.
     if (
-      voice.status === 'registering' ||
-      voice.status === 'deleting'
+      voice.status === 'registering' &&
+      Date.now() - voice.updatedAt.getTime() < 15 * 60_000
     ) {
-      throw new BadRequestException(
-        'Voice clone is currently being processed',
-      );
+      throw new BadRequestException('Voice clone is currently being processed');
     }
 
-    if (voice.status === 'ready') {
+    const owned = and(eq(voiceClones.id, id), eq(voiceClones.userId, userId));
+
+    // 'deleting' stays set if a step below fails, so the user can retry.
+    if (voice.status !== 'failed') {
       await this.database.db
         .update(voiceClones)
-        .set({
-          status: 'deleting',
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(voiceClones.id, id),
-            eq(voiceClones.userId, userId),
-          ),
-        );
+        .set({ status: 'deleting', updatedAt: new Date() })
+        .where(owned);
 
-      try {
-        await this.maya3.deleteVoice(voice.providerVoiceId);
-      } catch (error) {
-        await this.database.db
-          .update(voiceClones)
-          .set({
-            status: 'ready',
-            updatedAt: new Date(),
-          })
-          .where(
-            and(
-              eq(voiceClones.id, id),
-              eq(voiceClones.userId, userId),
-              eq(voiceClones.status, 'deleting'),
-            ),
-          );
-
-        throw error;
-      }
+      await this.maya3.deleteVoice(voice.providerVoiceId);
     }
 
     await this.audioStorage.remove(voice.referenceAudioPath);
@@ -344,8 +329,7 @@ export class VoiceClonesService {
       );
 
     return {
-      id,
-      deleted: true,
+      message: 'Voice clone deleted',
     };
   }
 
@@ -354,7 +338,7 @@ export class VoiceClonesService {
       id: row.id,
       name: row.name,
       languageCode: row.languageCode,
-      durationSeconds: row.referenceDurationSeconds,
+      durationSeconds: row.referenceDurationSeconds ?? undefined,
       status: row.status,
       createdAt: row.createdAt,
     };
