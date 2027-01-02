@@ -3,6 +3,7 @@ import base64
 import binascii
 import hmac
 import io
+import json
 import os
 import re
 
@@ -32,6 +33,10 @@ volume = modal.Volume.from_name(
 )
 
 
+# Registered voices live in GPU memory only, so keep a copy on the volume.
+VOICE_DIR = "/root/.cache/huggingface/tb_voices"
+
+
 @app.cls(
     image=image,
     gpu="H100",
@@ -59,9 +64,33 @@ class Maya3Service:
             max_seats=1,
         )
 
+        self.restore_voices()
         volume.commit()
 
         print("Maya3 ready!")
+
+    def restore_voices(self):
+        os.makedirs(VOICE_DIR, exist_ok=True)
+
+        for name in os.listdir(VOICE_DIR):
+            if not name.endswith(".json"):
+                continue
+
+            voice_id = name[:-5]
+
+            try:
+                with open(f"{VOICE_DIR}/{name}", encoding="utf-8") as file:
+                    meta = json.load(file)
+
+                waveform, sample_rate = sf.read(
+                    f"{VOICE_DIR}/{voice_id}.audio", dtype="float32"
+                )
+
+                self.tts.register_voice(
+                    voice_id, ref_audio=(waveform, sample_rate), **meta
+                )
+            except Exception as exc:
+                print(f"Could not restore voice {voice_id}: {exc}")
 
     def authenticate(self, authorization: str):
         expected = os.environ["API_TOKEN"]
@@ -284,6 +313,18 @@ class Maya3Service:
                     mode=mode,
                 )
 
+                with open(f"{VOICE_DIR}/{voice_id}.audio", "wb") as file:
+                    file.write(audio_bytes)
+
+                with open(
+                    f"{VOICE_DIR}/{voice_id}.json", "w", encoding="utf-8"
+                ) as file:
+                    json.dump(
+                        {"ref_text": ref_text, "lang": lang, "mode": mode}, file
+                    )
+
+                volume.commit()
+
                 return {
                     "id": voice_id,
                     "status": "registered",
@@ -328,6 +369,13 @@ class Maya3Service:
 
             try:
                 self.tts.remove_voice(voice_id)
+
+                for suffix in ("json", "audio"):
+                    path = f"{VOICE_DIR}/{voice_id}.{suffix}"
+                    if os.path.exists(path):
+                        os.remove(path)
+
+                volume.commit()
 
                 return {
                     "id": voice_id,
