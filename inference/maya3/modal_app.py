@@ -1,14 +1,19 @@
 
+import base64
+import binascii
+import hmac
 import io
 import os
-import hmac
-import modal
+import re
 
-from fastapi import Response, HTTPException, Header
+import modal
+import soundfile as sf
+
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import Response
 
 app = modal.App("talkingbird-maya3")
 
-# 1. Environment
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("git", "libsndfile1")
@@ -20,14 +25,13 @@ image = (
     .pip_install("soundfile", "fastapi")
 )
 
-# 2. Persistent model cache
 volume = modal.Volume.from_name(
     "talkingbird-maya3-cache-v2",
     create_if_missing=True,
     version=2,
 )
 
-# 3. GPU service
+
 @app.cls(
     image=image,
     gpu="H100",
@@ -36,18 +40,16 @@ volume = modal.Volume.from_name(
     scaledown_window=30,
     max_containers=1,
     volumes={
-        "/root/.cache/huggingface": volume
+        "/root/.cache/huggingface": volume,
     },
     secrets=[
-        modal.Secret.from_name("talkingbirdapi")
+        modal.Secret.from_name("talkingbirdapi"),
     ],
 )
 class Maya3Service:
 
-    # Load model once per container
     @modal.enter()
     def load_model(self):
-
         from maya3 import Maya3TTS
 
         print("Loading Maya3...")
@@ -61,16 +63,9 @@ class Maya3Service:
 
         print("Maya3 ready!")
 
-    # HTTP API
-    @modal.fastapi_endpoint(method="POST")
-    def generate(
-        self,
-        data: dict,
-        authorization: str = Header(default=""),
-    ):
-
-        # API authentication
+    def authenticate(self, authorization: str):
         expected = os.environ["API_TOKEN"]
+
         supplied = authorization.removeprefix(
             "Bearer "
         ).strip()
@@ -78,55 +73,273 @@ class Maya3Service:
         if not hmac.compare_digest(supplied, expected):
             raise HTTPException(401, "Unauthorized")
 
-        # Input validation
-        text = data.get("text", "")
-        lang = data.get("lang", "bn")
-        voice = data.get("voice", "Ahana")
+    @modal.asgi_app()
+    def web_app(self):
 
-        if not isinstance(text, str) or not text.strip():
-            raise HTTPException(400, "Text cannot be empty")
+        api = FastAPI(
+            title="Talkingbirds Maya3 API",
+            version="1.0.0",
+        )
 
-        if len(text) > 3000:
-            raise HTTPException(400, "Text too long")
+        supported_languages = {
+            "as", "bn", "en", "gu", "hi", "kn",
+            "ml", "mr", "or", "pa", "ta", "te",
+        }
 
-        if not isinstance(lang, str) or not isinstance(voice, str):
-            raise HTTPException(400, "Invalid language or voice")
+        voice_id_pattern = re.compile(
+            r"^tb_[A-Za-z0-9_-]{8,60}$"
+        )
 
-        try:
-            import soundfile as sf
+        @api.get("/health")
+        async def health():
+            return {
+                "status": "ok",
+                "model": "maya3",
+            }
 
-            # Generate audio
-            audio = self.tts.generate(
-                text,
-                lang=lang,
-                voice=voice,
-                normalize=True,
-            )
+        # -----------------------------------------
+        # Text to speech
+        # -----------------------------------------
 
-            # Convert to WAV
-            buffer = io.BytesIO()
+        @api.post("/generate")
+        async def generate(
+            request: Request,
+            authorization: str = Header(default=""),
+        ):
 
-            sf.write(
-                buffer,
-                audio,
-                24000,
-                format="WAV",
-                subtype="PCM_16",
-            )
+            self.authenticate(authorization)
 
-            return Response(
-                content=buffer.getvalue(),
-                media_type="audio/wav",
-                headers={
-                    "Content-Disposition":
-                        'inline; filename="speech.wav"'
-                },
-            )
+            data = await request.json()
 
-        except Exception as e:
-            print(f"Maya3 error: {e}")
+            text = data.get("text", "")
+            lang = data.get("lang", "bn")
+            voice = data.get("voice", "Ahana")
 
-            raise HTTPException(
-                500,
-                "Audio generation failed",
-            )
+            if not isinstance(text, str) or not text.strip():
+                raise HTTPException(400, "Text cannot be empty")
+
+            if len(text) > 3000:
+                raise HTTPException(400, "Text too long")
+
+            if lang not in supported_languages:
+                raise HTTPException(400, "Unsupported language")
+
+            if not isinstance(voice, str):
+                raise HTTPException(400, "Invalid voice")
+
+            try:
+                audio = self.tts.generate(
+                    text,
+                    lang=lang,
+                    voice=voice,
+                    normalize=True,
+                )
+
+                buffer = io.BytesIO()
+
+                sf.write(
+                    buffer,
+                    audio,
+                    24000,
+                    format="WAV",
+                    subtype="PCM_16",
+                )
+
+                return Response(
+                    content=buffer.getvalue(),
+                    media_type="audio/wav",
+                    headers={
+                        "Content-Disposition":
+                            'inline; filename="speech.wav"',
+                    },
+                )
+
+            except Exception as exc:
+                print(f"Maya3 generation error: {exc}")
+
+                raise HTTPException(
+                    500,
+                    "Audio generation failed",
+                )
+
+        # -----------------------------------------
+        # List registered custom voices
+        # -----------------------------------------
+
+        @api.get("/voices")
+        async def list_voices(
+            authorization: str = Header(default=""),
+        ):
+
+            self.authenticate(authorization)
+
+            return {
+                "voices": [
+                    voice_id
+                    for voice_id in self.tts.voices
+                    if voice_id.startswith("tb_")
+                ],
+            }
+
+        # -----------------------------------------
+        # Register voice
+        # -----------------------------------------
+
+        @api.post("/voices/register")
+        async def register_voice(
+            request: Request,
+            authorization: str = Header(default=""),
+        ):
+
+            self.authenticate(authorization)
+
+            data = await request.json()
+
+            voice_id = data.get("voice_id")
+            audio_b64 = data.get("ref_audio_b64")
+            ref_text = data.get("ref_text")
+            lang = data.get("lang")
+            mode = data.get("mode", "icl_spk")
+
+            if (
+                not isinstance(voice_id, str)
+                or not voice_id_pattern.fullmatch(voice_id)
+            ):
+                raise HTTPException(400, "Invalid voice ID")
+
+            if not isinstance(audio_b64, str):
+                raise HTTPException(400, "Reference audio is required")
+
+            if lang not in supported_languages:
+                raise HTTPException(400, "Unsupported reference language")
+
+            if mode not in {"icl_spk", "icl", "spk"}:
+                raise HTTPException(400, "Unsupported cloning mode")
+
+            if mode in {"icl_spk", "icl"}:
+                if not isinstance(ref_text, str) or not ref_text.strip():
+                    raise HTTPException(400, "Exact transcript is required")
+
+            try:
+                audio_bytes = base64.b64decode(
+                    audio_b64,
+                    validate=True,
+                )
+            except (binascii.Error, ValueError):
+                raise HTTPException(400, "Invalid base64 audio")
+
+            if len(audio_bytes) > 20 * 1024 * 1024:
+                raise HTTPException(413, "Audio file is too large")
+
+            try:
+                audio_buffer = io.BytesIO(audio_bytes)
+
+                audio_info = sf.info(audio_buffer)
+
+                if audio_info.format not in {"WAV", "FLAC"}:
+                    raise HTTPException(
+                        400,
+                        "Only WAV and FLAC are supported",
+                    )
+
+                if not 3 <= audio_info.duration <= 10:
+                    raise HTTPException(
+                        400,
+                        "Reference audio must be 3-10 seconds",
+                    )
+
+                audio_buffer.seek(0)
+
+                waveform, sample_rate = sf.read(
+                    audio_buffer,
+                    dtype="float32",
+                    always_2d=False,
+                )
+
+            except HTTPException:
+                raise
+
+            except Exception:
+                raise HTTPException(
+                    400,
+                    "Could not decode reference audio",
+                )
+
+            try:
+                # Replace an existing custom voice if requested.
+                if voice_id in self.tts.voices:
+                    if not data.get("replace", False):
+                        raise HTTPException(
+                            409,
+                            "Voice already exists",
+                        )
+
+                    self.tts.remove_voice(voice_id)
+
+                self.tts.register_voice(
+                    voice_id,
+                    ref_audio=(waveform, sample_rate),
+                    ref_text=ref_text,
+                    lang=lang,
+                    mode=mode,
+                )
+
+                return {
+                    "id": voice_id,
+                    "status": "registered",
+                    "mode": mode,
+                    "language": lang,
+                }
+
+            except HTTPException:
+                raise
+
+            except Exception as exc:
+                print(f"Voice registration error: {exc}")
+
+                raise HTTPException(
+                    500,
+                    "Voice registration failed",
+                )
+
+        # -----------------------------------------
+        # Delete custom voice
+        # -----------------------------------------
+
+        @api.post("/voices/delete")
+        async def delete_voice(
+            request: Request,
+            authorization: str = Header(default=""),
+        ):
+
+            self.authenticate(authorization)
+
+            data = await request.json()
+            voice_id = data.get("voice_id")
+
+            if (
+                not isinstance(voice_id, str)
+                or not voice_id_pattern.fullmatch(voice_id)
+            ):
+                raise HTTPException(400, "Invalid voice ID")
+
+            if voice_id not in self.tts.voices:
+                raise HTTPException(404, "Voice not found")
+
+            try:
+                self.tts.remove_voice(voice_id)
+
+                return {
+                    "id": voice_id,
+                    "deleted": True,
+                }
+
+            except Exception as exc:
+                print(f"Voice deletion error: {exc}")
+
+                raise HTTPException(
+                    500,
+                    "Voice deletion failed",
+                )
+
+        return api
