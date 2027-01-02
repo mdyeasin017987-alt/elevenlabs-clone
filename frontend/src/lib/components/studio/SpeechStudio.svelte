@@ -6,12 +6,14 @@
 		PlusCircle,
 		SlidersHorizontal,
 	} from '@lucide/svelte';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import posthog from 'posthog-js';
 	import { Button } from '#lib/components/ui';
 	import { languages, voiceByName, voices } from '#lib/data/dashboard';
 	import { createTtsGeneration, getTtsGeneration, getTtsGenerationFile } from '#lib/api/tts';
 	import type { TtsGeneration } from '#lib/types/tts';
+	import { listVoiceClones } from '#lib/api/cloning';
+	import type { VoiceClone } from '#lib/types/voice';
 
 	const maxCharacters = 2000;
 	const supportedLanguages = ['bn-BD', 'en-US', 'en-GB'];
@@ -29,7 +31,23 @@
 	let generating = $state(false);
 	let audioUrl = $state('');
 
-	const voice = $derived(voiceByName(selectedVoice));
+	let clones = $state<VoiceClone[]>([]);
+	let clone = $state<VoiceClone | null>(null);
+
+	const voice = $derived(
+		clone ? { name: clone.name, style: 'Cloned', detail: 'Your voice' } : voiceByName(selectedVoice)
+	);
+
+	onMount(async () => {
+		const result = await listVoiceClones({ mockSessionHint: true });
+		if (result.ok) clones = result.data.filter((item) => item.status === 'ready');
+	});
+
+	function chooseClone(item: VoiceClone) {
+		clone = item;
+		language = item.languageCode;
+		pickingVoice = false;
+	}
 	const modelId = 'maya3';
 
 	/** Asks the backend for the status until the generation is no longer queued or processing. */
@@ -80,7 +98,7 @@
 		const result = await createTtsGeneration(
 			{
 				text: text.trim(),
-				voiceId: `voice-${selectedVoice.toLowerCase()}`,
+				voiceId: clone?.id ?? `voice-${selectedVoice.toLowerCase()}`,
 				modelId,
 				languageCode: language,
 				outputFormat,
@@ -138,6 +156,7 @@
 	function chooseVoice(name: string) {
 		if (name !== selectedVoice) track('studio_voice_changed', { from_voice: selectedVoice, to_voice: name });
 		selectedVoice = name;
+		clone = null;
 		language = voiceByName(name).lang;
 		pickingVoice = false;
 	}
@@ -183,7 +202,7 @@
 					class="absolute top-full right-0 z-20 mt-1 max-h-72 w-64 overflow-y-auto rounded-2xl border bg-popover p-1 text-popover-foreground shadow-lg"
 				>
 					{#each voices as item}
-						<li role="option" aria-selected={item.name === selectedVoice}>
+						<li role="option" aria-selected={!clone && item.name === selectedVoice}>
 							<button
 								type="button"
 								class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-muted {item.name === selectedVoice ? 'bg-muted font-semibold' : ''}"
@@ -191,6 +210,18 @@
 							>
 								<span>{item.name}</span>
 								<span class="text-xs text-muted-foreground">{item.style}</span>
+							</button>
+						</li>
+					{/each}
+					{#each clones as item (item.id)}
+						<li role="option" aria-selected={clone?.id === item.id}>
+							<button
+								type="button"
+								class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-muted {clone?.id === item.id ? 'bg-muted font-semibold' : ''}"
+								onclick={() => chooseClone(item)}
+							>
+								<span>{item.name}</span>
+								<span class="text-xs text-muted-foreground">Cloned</span>
 							</button>
 						</li>
 					{/each}

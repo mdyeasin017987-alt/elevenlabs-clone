@@ -1,3 +1,4 @@
+import { VoiceClonesService } from '../voices/voice-clones.service.js';
 import { Controller, Get, Delete, Param, ParseUUIDPipe } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from '../users/users.service.js';
@@ -11,6 +12,7 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 export class AdminController {
   constructor(
     private usersService: UsersService,
+    private readonly voiceClonesService: VoiceClonesService,
     private audioStorage: AudioStorageService,
   ) {}
 
@@ -31,6 +33,7 @@ export class AdminController {
   @Delete('users/:id')
   @ApiOperation({ summary: 'Delete a user - admin only' })
   async remove(@Param('id', ParseUUIDPipe) id: string) {
+    await this.voiceClonesService.removeProviderVoices(id);
     await this.usersService.delete(id);
     await this.audioStorage.removeUser(id);
   }

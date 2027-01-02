@@ -20,7 +20,6 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { memoryStorage } from 'multer';
 import { IsString, MaxLength, MinLength } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
 
@@ -73,7 +72,6 @@ export class VoiceClonesController {
   @Throttle({ default: { ttl: 60_000, limit: 3 } })
   @UseInterceptors(
     FileInterceptor('audio', {
-      storage: memoryStorage(),
       limits: {
         fileSize: 20 * 1024 * 1024,
         files: 1,
@@ -159,7 +157,7 @@ export class VoiceClonesController {
     @CurrentUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.voiceClonesService.getOne(user.id, id);
+    return this.voiceClonesService.findOne(user.id, id);
   }
 
   @Patch(':id')

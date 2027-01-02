@@ -507,7 +507,7 @@ export async function handleMockRequest(ctx: MockRequestContext): Promise<MockRe
 			description = String(ctx.body.get('description') ?? '').trim();
 			languageCode = String(ctx.body.get('languageCode') ?? 'bn-BD').trim();
 			consentConfirmed = String(ctx.body.get('consentConfirmed') ?? '') === 'true';
-			files = ctx.body.getAll('files').filter((entry): entry is File => entry instanceof File);
+			files = ctx.body.getAll('audio').filter((entry): entry is File => entry instanceof File);
 		} else {
 			const parsed = parseJsonBody<{
 				name?: string;

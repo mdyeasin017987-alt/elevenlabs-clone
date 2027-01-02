@@ -60,6 +60,8 @@ export interface CreateVoiceCloneInput {
 	readonly description?: string;
 	readonly languageCode: string;
 	readonly consentConfirmed: boolean;
+	/** Exact words spoken in the recording. */
+	readonly transcript: string;
 	readonly files: readonly File[];
 }
 

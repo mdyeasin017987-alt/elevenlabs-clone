@@ -1,3 +1,4 @@
+import { VoiceClonesService } from '../voices/voice-clones.service.js';
 import {
   Body,
   Controller,
@@ -76,6 +77,7 @@ const DEFAULT_PREFERENCES = {
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
+    private readonly voiceClonesService: VoiceClonesService,
     private readonly audioStorage: AudioStorageService,
   ) {}
 
@@ -143,6 +145,7 @@ export class UsersController {
         throw new ForbiddenException('Password confirmation failed.');
       }
     }
+    await this.voiceClonesService.removeProviderVoices(user.id);
     await this.usersService.delete(user.id);
     await this.audioStorage.removeUser(user.id);
     return { message: 'Account deleted successfully.' };
