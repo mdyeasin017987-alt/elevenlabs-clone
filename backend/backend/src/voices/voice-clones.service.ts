@@ -35,6 +35,7 @@ export class VoiceClonesService {
   async create(userId: string, input: CreateVoiceCloneInput) {
     const name = input.name.trim();
     const transcript = input.transcript.trim();
+    const languageCode = input.languageCode.trim();
 
     if (!name || name.length > 100) {
       throw new BadRequestException('Name must be 1–100 characters');
@@ -44,14 +45,24 @@ export class VoiceClonesService {
       throw new BadRequestException('Invalid reference transcript');
     }
 
+    if (!languageCode || languageCode.length > 20) {
+      throw new BadRequestException('Invalid language code');
+    }
+
     if (input.consentConfirmed !== true) {
       throw new BadRequestException(
         'Voice owner consent is required',
       );
     }
 
-    if (!input.audio?.length || input.audio.length > 20 * 1024 * 1024) {
-      throw new BadRequestException('Invalid audio file or file too large');
+    if (
+      !Buffer.isBuffer(input.audio) ||
+      input.audio.length === 0 ||
+      input.audio.length > 20 * 1024 * 1024
+    ) {
+      throw new BadRequestException(
+        'Invalid audio file or file too large',
+      );
     }
 
     const duration = getWavDurationSeconds(input.audio);
@@ -69,7 +80,10 @@ export class VoiceClonesService {
 
     const id = randomUUID();
     const providerVoiceId = `tb_${id.replaceAll('-', '')}`;
+
     let audioPath: string | undefined;
+    let recordCreated = false;
+    let providerRegistered = false;
 
     try {
       audioPath = await this.audioStorage.save(
@@ -84,7 +98,7 @@ export class VoiceClonesService {
         userId,
         providerVoiceId,
         name,
-        languageCode: input.languageCode,
+        languageCode,
         referenceAudioPath: audioPath,
         referenceText: transcript,
         mode: 'icl_spk',
@@ -93,13 +107,17 @@ export class VoiceClonesService {
         status: 'registering',
       });
 
+      recordCreated = true;
+
       await this.maya3.registerVoice({
         voiceId: providerVoiceId,
         audio: input.audio,
         transcript,
-        language: input.languageCode.split('-')[0].toLowerCase(),
+        language: languageCode.split('-')[0].toLowerCase(),
         mode: 'icl_spk',
       });
+
+      providerRegistered = true;
 
       const [updated] = await this.database.db
         .update(voiceClones)
@@ -112,31 +130,70 @@ export class VoiceClonesService {
           and(
             eq(voiceClones.id, id),
             eq(voiceClones.userId, userId),
+            eq(voiceClones.status, 'registering'),
           ),
         )
         .returning();
 
+      if (!updated) {
+        throw new Error(
+          'Voice registration succeeded but database update failed',
+        );
+      }
+
       return this.toPublic(updated);
     } catch (error) {
-      await this.database.db
-        .update(voiceClones)
-        .set({
-          status: 'failed',
-          failureReason: 'Voice registration failed',
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(voiceClones.id, id),
-            eq(voiceClones.userId, userId),
-          ),
-        )
-        .catch((dbError: unknown) => {
+      // Compensate if the remote voice was registered but local
+      // registration could not be completed.
+      if (providerRegistered) {
+        try {
+          await this.maya3.deleteVoice(providerVoiceId);
+        } catch (cleanupError) {
           this.logger.error(
-            'Could not update failed voice registration',
-            dbError instanceof Error ? dbError.stack : String(dbError),
+            `Could not remove orphaned Maya3 voice ${providerVoiceId}`,
+            cleanupError instanceof Error
+              ? cleanupError.stack
+              : String(cleanupError),
           );
-        });
+        }
+      }
+
+      if (recordCreated) {
+        await this.database.db
+          .update(voiceClones)
+          .set({
+            status: 'failed',
+            failureReason: 'Voice registration failed',
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(voiceClones.id, id),
+              eq(voiceClones.userId, userId),
+            ),
+          )
+          .catch((dbError: unknown) => {
+            this.logger.error(
+              'Could not update failed voice registration',
+              dbError instanceof Error
+                ? dbError.stack
+                : String(dbError),
+            );
+          });
+      } else if (audioPath) {
+        // No database record exists, so this audio would otherwise
+        // become an orphaned storage object.
+        await this.audioStorage.remove(audioPath).catch(
+          (cleanupError: unknown) => {
+            this.logger.error(
+              'Could not remove orphaned reference audio',
+              cleanupError instanceof Error
+                ? cleanupError.stack
+                : String(cleanupError),
+            );
+          },
+        );
+      }
 
       this.logger.error(
         'Voice clone registration failed',
@@ -147,21 +204,25 @@ export class VoiceClonesService {
     }
   }
 
+  /**
+   * Resolves a custom voice for TTS.
+   * Ownership and readiness are checked before returning provider ID.
+   */
   async resolveForTts(userId: string, id: string) {
-  const row = await this.findOne(userId, id);
+    const row = await this.findOne(userId, id);
 
-  if (row.status !== 'ready') {
-    throw new BadRequestException(
-      'This voice clone is not ready for generation',
-    );
-  }
+    if (row.status !== 'ready') {
+      throw new BadRequestException(
+        'This voice clone is not ready for generation',
+      );
+    }
 
-  return {
-    id: row.id,
-    name: row.name,
-    providerVoiceId: row.providerVoiceId,
-    supportedModelIds: ['maya3'],
-  };
+    return {
+      id: row.id,
+      name: row.name,
+      providerVoiceId: row.providerVoiceId,
+      supportedModelIds: ['maya3'],
+    };
   }
 
   async findAll(userId: string) {
@@ -197,7 +258,9 @@ export class VoiceClonesService {
     const cleanName = name.trim();
 
     if (!cleanName || cleanName.length > 100) {
-      throw new BadRequestException('Name must be 1–100 characters');
+      throw new BadRequestException(
+        'Name must be 1–100 characters',
+      );
     }
 
     const [updated] = await this.database.db
@@ -225,7 +288,10 @@ export class VoiceClonesService {
   async remove(userId: string, id: string) {
     const voice = await this.findOne(userId, id);
 
-    if (voice.status === 'registering' || voice.status === 'deleting') {
+    if (
+      voice.status === 'registering' ||
+      voice.status === 'deleting'
+    ) {
       throw new BadRequestException(
         'Voice clone is currently being processed',
       );
@@ -245,7 +311,25 @@ export class VoiceClonesService {
           ),
         );
 
-      await this.maya3.deleteVoice(voice.providerVoiceId);
+      try {
+        await this.maya3.deleteVoice(voice.providerVoiceId);
+      } catch (error) {
+        await this.database.db
+          .update(voiceClones)
+          .set({
+            status: 'ready',
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(voiceClones.id, id),
+              eq(voiceClones.userId, userId),
+              eq(voiceClones.status, 'deleting'),
+            ),
+          );
+
+        throw error;
+      }
     }
 
     await this.audioStorage.remove(voice.referenceAudioPath);
@@ -259,7 +343,10 @@ export class VoiceClonesService {
         ),
       );
 
-    return { id, deleted: true };
+    return {
+      id,
+      deleted: true,
+    };
   }
 
   private toPublic(row: typeof voiceClones.$inferSelect) {
