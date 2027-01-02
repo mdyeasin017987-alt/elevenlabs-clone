@@ -31,6 +31,9 @@ export default defineConfig(({ mode }) => {
 
 		ssr: {
 			noExternal: ['gsap']
+		},
+		resolve: {
+			dedupe: ['svelte']
 		}
 	};
 });
