@@ -14,6 +14,7 @@ import { TracerService } from '@nestjs/observe';
 import type { Queue } from 'bullmq';
 import { and, eq, inArray, lt, sql } from 'drizzle-orm';
 
+import { VoiceClonesService } from '../voices/voice-clones.service.js';
 import { DatabaseService } from '../database/database.service.js';
 import { ttsGenerations, usageLedger } from '../db/schema.js';
 import type { TtsGeneration, User } from '../db/schema.js';
@@ -38,6 +39,7 @@ export class TtsService {
   private readonly logger = new Logger(TtsService.name);
 
   constructor(
+    private readonly voiceClonesService: VoiceClonesService,
     private readonly database: DatabaseService,
     private readonly configService: ConfigService,
     private readonly modelsService: ModelsService,
@@ -73,14 +75,38 @@ export class TtsService {
     }
 
     const model = this.modelsService.findOne(dto.modelId);
-    const voice = this.voicesService.findEntry(dto.voiceId);
+    let voiceId: string;
+let voiceName: string;
+let supportedModelIds: string[];
+
+try {
+  const catalogVoice = this.voicesService.findEntry(dto.voiceId);
+
+  voiceId = catalogVoice.id;
+  voiceName = catalogVoice.name;
+  supportedModelIds = catalogVoice.supportedModelIds;
+} catch (error) {
+  if (!(error instanceof NotFoundException)) {
+    throw error;
+  }
+
+  const customVoice = await this.voiceClonesService.resolveForTts(
+    user.id,
+    dto.voiceId,
+  );
+
+  voiceId = customVoice.id;
+  voiceName = customVoice.name;
+  supportedModelIds = [...customVoice.supportedModelIds];
+}
+    
     const text = dto.text.trim();
 
     if (model.status !== 'available' && model.status !== 'beta') {
       throw new BadRequestException(`${model.name} is not available right now`);
     }
 
-    if (!voice.supportedModelIds.includes(model.id)) {
+    if (!supportedModelIds.includes(model.id)) {
       throw new BadRequestException(
         `${voice.name} cannot be used with ${model.name}`,
       );
@@ -165,8 +191,8 @@ export class TtsService {
           userId: user.id,
           title: dto.title ?? null,
           text,
-          voiceId: voice.id,
-          voiceName: voice.name,
+          voiceId,
+          voiceName,
           modelId: model.id,
           modelName: model.name,
           languageCode: dto.languageCode,
