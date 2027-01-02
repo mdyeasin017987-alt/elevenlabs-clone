@@ -11,8 +11,9 @@ import { Maya3VoiceService } from './maya3-voice.service.js';
 
 @Module({
   controllers: [
-    VoicesController,
+    // Must stay first, otherwise GET /voices/:id captures /voices/clones.
     VoiceClonesController,
+    VoicesController,
   ],
   providers: [
     VoicesService,
