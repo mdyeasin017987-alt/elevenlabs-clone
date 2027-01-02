@@ -81,14 +81,11 @@ export async function deleteVoiceClone(
 function buildCloneFormData(input: CreateVoiceCloneInput): FormData {
 	const form = new FormData();
 	form.append('name', input.name.trim());
-	if (input.description?.trim()) {
-		form.append('description', input.description.trim());
-	}
 	form.append('languageCode', input.languageCode);
 	form.append('consentConfirmed', String(input.consentConfirmed));
-	for (const file of input.files) {
-		form.append('files', file);
-	}
+	form.append('transcript', input.transcript.trim());
+	const [audio] = input.files;
+	if (audio) form.append('audio', audio);
 	return form;
 }
 
@@ -236,7 +233,7 @@ export async function createVoiceClone(
 		method: 'POST',
 		path: '/voices/clones',
 		body: formData,
-		timeoutMs: 60_000,
+		timeoutMs: 600_000,
 		schema: voiceCloneSchema,
 		signal: options?.signal,
 		fetchImpl: options?.fetchImpl,
