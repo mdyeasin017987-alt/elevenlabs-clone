@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isUUID } from 'class-validator';
 import { and, desc, eq } from 'drizzle-orm';
 
 import { DatabaseService } from '../database/database.service.js';
@@ -45,8 +46,8 @@ export class VoiceClonesService {
       throw new BadRequestException('Invalid reference transcript');
     }
 
-    if (!/^(as|bn|en|gu|hi|kn|ml|mr|or|pa|ta|te)(-[A-Z]{2})?$/.test(languageCode)) {
-      throw new BadRequestException('Unsupported language code');
+    if (!languageCode || languageCode.length > 20) {
+      throw new BadRequestException('Invalid language code');
     }
 
     if (input.consentConfirmed !== true) {
@@ -83,7 +84,6 @@ export class VoiceClonesService {
 
     let audioPath: string | undefined;
     let recordCreated = false;
-    let providerRegistered = false;
 
     try {
       audioPath = await this.audioStorage.save(
@@ -117,8 +117,6 @@ export class VoiceClonesService {
         mode: 'icl_spk',
       });
 
-      providerRegistered = true;
-
       const [updated] = await this.database.db
         .update(voiceClones)
         .set({
@@ -145,7 +143,7 @@ export class VoiceClonesService {
     } catch (error) {
       // Compensate if the remote voice was registered but local
       // registration could not be completed.
-      if (providerRegistered) {
+      if (recordCreated) {
         try {
           await this.maya3.deleteVoice(providerVoiceId);
         } catch (cleanupError) {
@@ -225,10 +223,6 @@ export class VoiceClonesService {
     };
   }
 
-  async getOne(userId: string, id: string) {
-    return this.toPublic(await this.findOne(userId, id));
-  }
-
   async findAll(userId: string) {
     const rows = await this.database.db
       .select()
@@ -240,8 +234,8 @@ export class VoiceClonesService {
   }
 
   async findOne(userId: string, id: string) {
-    // A non-UUID id would make Postgres throw a 500.
-    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+    // A non-UUID (e.g. a mistyped catalogue voice) would crash the DB query.
+    if (!isUUID(id)) {
       throw new NotFoundException('Voice clone not found');
     }
 
@@ -297,24 +291,51 @@ export class VoiceClonesService {
   async remove(userId: string, id: string) {
     const voice = await this.findOne(userId, id);
 
-    // A registration stuck for 15+ minutes (server restart) may be deleted.
+    // A row left busy by a crashed server can be deleted after 30 minutes.
+    const stale = Date.now() - voice.updatedAt.getTime() > 30 * 60_000;
+
     if (
-      voice.status === 'registering' &&
-      Date.now() - voice.updatedAt.getTime() < 15 * 60_000
+      !stale &&
+      (voice.status === 'registering' || voice.status === 'deleting')
     ) {
-      throw new BadRequestException('Voice clone is currently being processed');
+      throw new BadRequestException(
+        'Voice clone is currently being processed',
+      );
     }
 
-    const owned = and(eq(voiceClones.id, id), eq(voiceClones.userId, userId));
-
-    // 'deleting' stays set if a step below fails, so the user can retry.
     if (voice.status !== 'failed') {
       await this.database.db
         .update(voiceClones)
-        .set({ status: 'deleting', updatedAt: new Date() })
-        .where(owned);
+        .set({
+          status: 'deleting',
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(voiceClones.id, id),
+            eq(voiceClones.userId, userId),
+          ),
+        );
 
-      await this.maya3.deleteVoice(voice.providerVoiceId);
+      try {
+        await this.maya3.deleteVoice(voice.providerVoiceId);
+      } catch (error) {
+        await this.database.db
+          .update(voiceClones)
+          .set({
+            status: 'ready',
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(voiceClones.id, id),
+              eq(voiceClones.userId, userId),
+              eq(voiceClones.status, 'deleting'),
+            ),
+          );
+
+        throw error;
+      }
     }
 
     await this.audioStorage.remove(voice.referenceAudioPath);
@@ -328,19 +349,44 @@ export class VoiceClonesService {
         ),
       );
 
-    return {
-      message: 'Voice clone deleted',
-    };
+    return { message: 'Voice clone deleted' };
   }
 
+  /** Best effort, used before an account (and its rows) is deleted. */
+  async removeProviderVoices(userId: string): Promise<void> {
+    const rows = await this.database.db
+      .select({ providerVoiceId: voiceClones.providerVoiceId })
+      .from(voiceClones)
+      .where(eq(voiceClones.userId, userId));
+
+    for (const row of rows) {
+      await this.maya3.deleteVoice(row.providerVoiceId).catch(() => {
+        this.logger.error(`Orphaned Maya3 voice: ${row.providerVoiceId}`);
+      });
+    }
+  }
+
+  /** Matches the shape the frontend schema expects. */
   private toPublic(row: typeof voiceClones.$inferSelect) {
+    const status = {
+      pending: 'queued',
+      registering: 'processing',
+      deleting: 'processing',
+      ready: 'ready',
+      failed: 'failed',
+    } as const;
+
     return {
       id: row.id,
       name: row.name,
+      description: '',
       languageCode: row.languageCode,
-      durationSeconds: row.referenceDurationSeconds ?? undefined,
-      status: row.status,
+      status: status[row.status],
+      sampleCount: 1,
+      failureReason: row.failureReason ?? undefined,
+      voiceId: row.status === 'ready' ? row.id : undefined,
       createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
     };
   }
 }
