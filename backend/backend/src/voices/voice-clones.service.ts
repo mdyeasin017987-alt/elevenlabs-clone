@@ -147,6 +147,23 @@ export class VoiceClonesService {
     }
   }
 
+  async resolveForTts(userId: string, id: string) {
+  const row = await this.findOne(userId, id);
+
+  if (row.status !== 'ready') {
+    throw new BadRequestException(
+      'This voice clone is not ready for generation',
+    );
+  }
+
+  return {
+    id: row.id,
+    name: row.name,
+    providerVoiceId: row.providerVoiceId,
+    supportedModelIds: ['maya3'],
+  };
+  }
+
   async findAll(userId: string) {
     const rows = await this.database.db
       .select()
