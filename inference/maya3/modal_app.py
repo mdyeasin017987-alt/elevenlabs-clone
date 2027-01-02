@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+from pathlib import Path
 
 import modal
 import soundfile as sf
@@ -33,8 +34,8 @@ volume = modal.Volume.from_name(
 )
 
 
-# Registered voices live in GPU memory only, so keep a copy on the volume.
-VOICE_DIR = "/root/.cache/huggingface/tb_voices"
+# The model keeps registered voices only in memory, so they are also saved here.
+VOICES_DIR = Path("/root/.cache/huggingface/tb_voices")
 
 
 @app.cls(
@@ -64,33 +65,26 @@ class Maya3Service:
             max_seats=1,
         )
 
-        self.restore_voices()
+        for meta_file in VOICES_DIR.glob("tb_*.json"):
+            try:
+                meta = json.loads(meta_file.read_text())
+                if meta_file.stem in self.tts.voices:
+                    continue
+                waveform, sample_rate = sf.read(
+                    str(meta_file.with_suffix(".audio")),
+                    dtype="float32",
+                )
+                self.tts.register_voice(
+                    meta_file.stem,
+                    ref_audio=(waveform, sample_rate),
+                    **meta,
+                )
+            except Exception as exc:
+                print(f"Could not restore {meta_file.stem}: {exc}")
+
         volume.commit()
 
         print("Maya3 ready!")
-
-    def restore_voices(self):
-        os.makedirs(VOICE_DIR, exist_ok=True)
-
-        for name in os.listdir(VOICE_DIR):
-            if not name.endswith(".json"):
-                continue
-
-            voice_id = name[:-5]
-
-            try:
-                with open(f"{VOICE_DIR}/{name}", encoding="utf-8") as file:
-                    meta = json.load(file)
-
-                waveform, sample_rate = sf.read(
-                    f"{VOICE_DIR}/{voice_id}.audio", dtype="float32"
-                )
-
-                self.tts.register_voice(
-                    voice_id, ref_audio=(waveform, sample_rate), **meta
-                )
-            except Exception as exc:
-                print(f"Could not restore voice {voice_id}: {exc}")
 
     def authenticate(self, authorization: str):
         expected = os.environ["API_TOKEN"]
@@ -313,16 +307,13 @@ class Maya3Service:
                     mode=mode,
                 )
 
-                with open(f"{VOICE_DIR}/{voice_id}.audio", "wb") as file:
-                    file.write(audio_bytes)
-
-                with open(
-                    f"{VOICE_DIR}/{voice_id}.json", "w", encoding="utf-8"
-                ) as file:
-                    json.dump(
-                        {"ref_text": ref_text, "lang": lang, "mode": mode}, file
+                VOICES_DIR.mkdir(parents=True, exist_ok=True)
+                (VOICES_DIR / f"{voice_id}.audio").write_bytes(audio_bytes)
+                (VOICES_DIR / f"{voice_id}.json").write_text(
+                    json.dumps(
+                        {"ref_text": ref_text, "lang": lang, "mode": mode}
                     )
-
+                )
                 volume.commit()
 
                 return {
@@ -364,17 +355,17 @@ class Maya3Service:
             ):
                 raise HTTPException(400, "Invalid voice ID")
 
-            if voice_id not in self.tts.voices:
+            saved = VOICES_DIR / f"{voice_id}.json"
+
+            if voice_id not in self.tts.voices and not saved.exists():
                 raise HTTPException(404, "Voice not found")
 
             try:
-                self.tts.remove_voice(voice_id)
+                if voice_id in self.tts.voices:
+                    self.tts.remove_voice(voice_id)
 
-                for suffix in ("json", "audio"):
-                    path = f"{VOICE_DIR}/{voice_id}.{suffix}"
-                    if os.path.exists(path):
-                        os.remove(path)
-
+                saved.unlink(missing_ok=True)
+                saved.with_suffix(".audio").unlink(missing_ok=True)
                 volume.commit()
 
                 return {
