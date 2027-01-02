@@ -11,7 +11,6 @@ describe('PaymentsService', () => {
   let statusLimit: ReturnType<typeof vi.fn>;
   let reviewUpdateReturning: ReturnType<typeof vi.fn>;
   let reviewStatusLimit: ReturnType<typeof vi.fn>;
-  let reviewGrantRows: ReturnType<typeof vi.fn>;
   let ledgerInsertValues: ReturnType<typeof vi.fn>;
 
   const user: User = {
@@ -50,7 +49,6 @@ describe('PaymentsService', () => {
       },
     ]);
     reviewStatusLimit = vi.fn().mockResolvedValue([]);
-    reviewGrantRows = vi.fn().mockResolvedValue([]);
     ledgerInsertValues = vi.fn().mockResolvedValue(undefined);
     const tx = {
       update: vi.fn().mockReturnValue({
@@ -62,11 +60,7 @@ describe('PaymentsService', () => {
       }),
       select: vi.fn((selection: { status?: unknown }) => ({
         from: vi.fn().mockReturnValue({
-          where: vi.fn(() =>
-            'status' in selection
-              ? { limit: reviewStatusLimit }
-              : reviewGrantRows(),
-          ),
+          where: vi.fn(() => ({ limit: reviewStatusLimit })),
         }),
       })),
       insert: vi.fn().mockReturnValue({ values: ledgerInsertValues }),
@@ -100,7 +94,7 @@ describe('PaymentsService', () => {
     const result = await service.create(user, {
       planId: 'plus',
       method: 'bKash',
-      trxId: 'ABCD1234',
+      trxId: 'abcd1234',
       senderInfo: '01700000000',
     });
 
@@ -128,8 +122,8 @@ describe('PaymentsService', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('returns the saved transaction status', async () => {
-    await expect(service.getStatus('ABCD1234')).resolves.toEqual({
+  it('normalizes transaction IDs when looking up status', async () => {
+    await expect(service.getStatus('abcd1234')).resolves.toEqual({
       trx_id: 'ABCD1234',
       status: 'PENDING',
     });
@@ -144,7 +138,7 @@ describe('PaymentsService', () => {
   });
 
   it('grants the selected monthly allowance atomically when payment is verified', async () => {
-    await expect(service.review('VERIFY123', 'VERIFIED')).resolves.toEqual({
+    await expect(service.review('verify123', 'VERIFIED')).resolves.toEqual({
       trx_id: 'VERIFY123',
       status: 'VERIFIED',
     });
@@ -166,26 +160,31 @@ describe('PaymentsService', () => {
     expect(ledgerInsertValues).not.toHaveBeenCalled();
   });
 
-  it('grants only the increase when a higher plan replaces a lower plan', async () => {
-    reviewGrantRows.mockResolvedValue([
-      { description: 'Plus plan payment PREVIOUS1' },
-    ]);
-
+  it('grants the full purchased allowance when a higher plan is bought', async () => {
     await service.review('VERIFY123', 'VERIFIED');
 
     expect(ledgerInsertValues).toHaveBeenCalledWith(
-      expect.objectContaining({ creditsDelta: 40_000 }),
+      expect.objectContaining({ creditsDelta: 60_000 }),
     );
   });
 
-  it('does not stack a second purchase of the same monthly plan', async () => {
-    reviewGrantRows.mockResolvedValue([
-      { description: 'Pro plan payment PREVIOUS1' },
-    ]);
-
+  it('grants credits for a second purchase of the same plan', async () => {
     await service.review('VERIFY123', 'VERIFIED');
 
-    expect(ledgerInsertValues).not.toHaveBeenCalled();
+    expect(ledgerInsertValues).toHaveBeenCalledWith(
+      expect.objectContaining({ creditsDelta: 60_000 }),
+    );
+  });
+
+  it('grants credits when a lower plan is purchased while a higher plan exists', async () => {
+    reviewUpdateReturning.mockResolvedValue([
+      { trxId: 'VERIFY123', userId: user.id, planId: 'plus' },
+    ]);
+    await service.review('VERIFY123', 'VERIFIED');
+
+    expect(ledgerInsertValues).toHaveBeenCalledWith(
+      expect.objectContaining({ creditsDelta: 20_000 }),
+    );
   });
 
   it('does not grant credits twice when the same verification is retried', async () => {
