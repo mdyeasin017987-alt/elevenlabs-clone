@@ -4,6 +4,7 @@ import {
   GatewayTimeoutException,
   Injectable,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 
@@ -52,7 +53,7 @@ export class Maya3VoiceService {
 
   private async request<T>(
     path: string,
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST',
     body?: unknown,
   ): Promise<T> {
     const { baseUrl, token } = this.getConfig();
@@ -105,7 +106,7 @@ export class Maya3VoiceService {
       );
 
       if (response.status === 404) {
-        throw new BadGatewayException(
+        throw new NotFoundException(
           'Maya3 voice was not found',
         );
       }
@@ -130,11 +131,8 @@ export class Maya3VoiceService {
     }
   }
 
-  async listVoices(): Promise<Maya3VoiceInfo[]> {
-    const result = await this.request<{
-      voices: Maya3VoiceInfo[];
-    }>('/v1/voices', 'GET');
-
+  async listVoices(): Promise<string[]> {
+    const result = await this.request<{ voices: string[] }>('/voices', 'GET');
     return result.voices ?? [];
   }
 
@@ -154,7 +152,7 @@ export class Maya3VoiceService {
     }
 
     return this.request<Maya3VoiceInfo>(
-      '/v1/voices',
+      '/voices/register',
       'POST',
       {
         voice_id: params.voiceId,
@@ -167,13 +165,13 @@ export class Maya3VoiceService {
     );
   }
 
+  /** Deleting a voice the engine no longer has counts as success. */
   async deleteVoice(voiceId: string): Promise<void> {
-    await this.request<{
-      id: string;
-      deleted: boolean;
-    }>(
-      `/v1/voices/${encodeURIComponent(voiceId)}`,
-      'DELETE',
-    );
+    try {
+      await this.request('/voices/delete', 'POST', { voice_id: voiceId });
+    } catch (error) {
+      if (error instanceof NotFoundException) return;
+      throw error;
+    }
   }
 }
