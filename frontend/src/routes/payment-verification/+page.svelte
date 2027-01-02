@@ -73,7 +73,7 @@
 		{#if done}
 			<div class="px-6 py-14 text-center" aria-live="polite">
 				<p class="inline-block rounded-full bg-black px-4 py-1 text-sm font-semibold text-white">Pending review</p>
-				<p class="mt-4">আপনার Transaction ID জমা হয়েছে। যাচাই হলে এই মাসের সর্বোচ্চ অনুমোদিত প্ল্যানের ক্রেডিট সীমা প্রযোজ্য হবে।</p>
+				<p class="mt-4">আপনার Transaction ID জমা হয়েছে। যাচাই হলে এই payment-এর নির্ধারিত credits যোগ হবে।</p>
 			</div>
 		{:else}
 			<form method="POST" use:enhance={submit} class="grid gap-6 p-5 lg:grid-cols-2 lg:gap-10 lg:px-8">
@@ -83,6 +83,7 @@
 				<section class="min-w-0 lg:sticky lg:top-6 lg:self-start">
 					<h2 class="mb-2 text-sm font-semibold text-neutral-500">১. Plan বেছে নিন</h2>
 					<PlanPicker bind:selected={planId} />
+					<p class="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Paid plan-এর credits ৩০ দিন নয়—বর্তমান UTC calendar month-এর শেষ পর্যন্ত valid থাকবে। প্রতি মাসের ১ তারিখ 00:00 UTC-তে monthly allowance reset হয় (বাংলাদেশ সময় সকাল ৬টা)। মাসের শেষ দিনে payment approve হলে পরের দিন নতুন মাস শুরু হওয়ায় আগের মাসের unused credits আর থাকবে না।</p>
 				</section>
 
 				<section class="min-w-0 space-y-4">

@@ -23,6 +23,7 @@ export const paymentTransactions = pgTable(
     amountBdt: integer('amount_bdt'),
     method: text('method').notNull(),
     trxId: text('trx_id').notNull().unique(),
+    originalTrxId: text('original_trx_id'),
     senderInfo: text('sender_info'),
     status: text('status').notNull().default('PENDING'),
     createdAt: timestamp('created_at', { withTimezone: true })

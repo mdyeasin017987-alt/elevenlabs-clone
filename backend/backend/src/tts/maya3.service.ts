@@ -30,9 +30,12 @@ export class Maya3Service {
     language,
     voice,
   }: SynthesizeParams): Promise<Buffer> {
-    const baseUrl = this.configService
-      .get<string>('MAYA3_URL')
+    const root = this.configService
+      .get<string>('MAYA3_BASE_URL')
       ?.replace(/\/+$/, '');
+    const baseUrl = root
+      ? `${root}/generate`
+      : this.configService.get<string>('MAYA3_URL')?.replace(/\/+$/, '');
 
     const apiToken = this.configService.get<string>(
       'MAYA3_API_TOKEN',
