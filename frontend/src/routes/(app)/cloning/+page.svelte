@@ -36,8 +36,8 @@
 		message = '';
 		try {
 			const { file, seconds } = await toWavFile(source);
-			if (seconds < 3 || seconds > 10) {
-				message = `The sample is ${seconds.toFixed(1)}s. It must be 3 to 10 seconds.`;
+			if (seconds < 3 || seconds > 60) {
+				message = `The sample is ${seconds.toFixed(1)}s. It must be 3 to 60 seconds.`;
 				return;
 			}
 			sample = file;
@@ -119,7 +119,7 @@
 			</select>
 			<div class="flex flex-wrap items-center gap-2">
 				<Button type="button" variant="outline" onclick={toggleRecording}>
-					{recorder ? 'Stop recording' : 'Record 3–10s'}
+					{recorder ? 'Stop recording' : 'Record 3–60s'}
 				</Button>
 				<input
 					type="file"

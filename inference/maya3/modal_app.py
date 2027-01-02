@@ -265,10 +265,10 @@ class Maya3Service:
                         "Only WAV and FLAC are supported",
                     )
 
-                if not 3 <= audio_info.duration <= 10:
+                if not 3 <= audio_info.duration <= 60:
                     raise HTTPException(
                         400,
-                        "Reference audio must be 3-10 seconds",
+                        "Reference audio must be 3-60 seconds",
                     )
 
                 audio_buffer.seek(0)
