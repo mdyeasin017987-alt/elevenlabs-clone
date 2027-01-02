@@ -1,3 +1,4 @@
+
 import {
   BadRequestException,
   ConflictException,
@@ -70,45 +71,50 @@ export class TtsService {
         if (existing.status === 'queued') {
           await this.enqueueGeneration(existing.id);
         }
+
         return this.toResponse(existing);
       }
     }
 
     const model = this.modelsService.findOne(dto.modelId);
+
+    // Resolve either a public catalogue voice or an owned custom clone.
     let voiceId: string;
-let voiceName: string;
-let supportedModelIds: string[];
+    let voiceName: string;
+    let supportedModelIds: string[];
 
-try {
-  const catalogVoice = this.voicesService.findEntry(dto.voiceId);
+    try {
+      const catalogVoice = this.voicesService.findEntry(dto.voiceId);
 
-  voiceId = catalogVoice.id;
-  voiceName = catalogVoice.name;
-  supportedModelIds = catalogVoice.supportedModelIds;
-} catch (error) {
-  if (!(error instanceof NotFoundException)) {
-    throw error;
-  }
+      voiceId = catalogVoice.id;
+      voiceName = catalogVoice.name;
+      supportedModelIds = catalogVoice.supportedModelIds;
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) {
+        throw error;
+      }
 
-  const customVoice = await this.voiceClonesService.resolveForTts(
-    user.id,
-    dto.voiceId,
-  );
+      const customVoice = await this.voiceClonesService.resolveForTts(
+        user.id,
+        dto.voiceId,
+      );
 
-  voiceId = customVoice.id;
-  voiceName = customVoice.name;
-  supportedModelIds = [...customVoice.supportedModelIds];
-}
-    
+      voiceId = customVoice.id;
+      voiceName = customVoice.name;
+      supportedModelIds = [...customVoice.supportedModelIds];
+    }
+
     const text = dto.text.trim();
 
     if (model.status !== 'available' && model.status !== 'beta') {
-      throw new BadRequestException(`${model.name} is not available right now`);
+      throw new BadRequestException(
+        `${model.name} is not available right now`,
+      );
     }
 
     if (!supportedModelIds.includes(model.id)) {
       throw new BadRequestException(
-        `${voice.name} cannot be used with ${model.name}`,
+        `${voiceName} cannot be used with ${model.name}`,
       );
     }
 
@@ -210,6 +216,7 @@ try {
       if (reservation.generation.status === 'queued') {
         await this.enqueueGeneration(reservation.generation.id);
       }
+
       return this.toResponse(reservation.generation);
     }
 
@@ -256,9 +263,10 @@ try {
       .where(eq(ttsGenerations.id, generationId))
       .limit(1);
 
-    // BullMQ locks a job to one worker and hands it out again only when that
-    // worker stalled, so a row left in 'processing' is safe to pick up.
-    if (!generation || !['queued', 'processing'].includes(generation.status)) {
+    if (
+      !generation ||
+      !['queued', 'processing'].includes(generation.status)
+    ) {
       return;
     }
 
@@ -337,7 +345,6 @@ try {
         and(
           eq(ttsGenerations.id, id),
           eq(ttsGenerations.userId, userId),
-          // Once the engine has started, the GPU cost is already being spent.
           eq(ttsGenerations.status, 'queued'),
         ),
       )
@@ -346,12 +353,11 @@ try {
     if (cancelled) {
       try {
         const job = await this.ttsQueue.getJob(id);
+
         if (job) {
           const state = await job.getState();
-          if (
-            state === 'waiting' ||
-            state === 'delayed'
-          ) {
+
+          if (state === 'waiting' || state === 'delayed') {
             await job.remove();
           }
         }
@@ -398,19 +404,43 @@ try {
     try {
       const language = generation.languageCode.split('-')[0].toLowerCase();
 
-      const audio =
-        generation.modelId === 'fish-s3-pro'
-          ? await this.fishAudioService.synthesize({
-              text: generation.text,
-              language,
-              voiceId: generation.voiceId,
-              format: generation.outputFormat as 'mp3' | 'wav' | 'pcm',
-            })
-          : await this.maya3Service.synthesize({
-              text: generation.text,
-              language,
-              voice: this.voicesService.getEngineVoice(generation.voiceId),
-            });
+      let audio: Buffer;
+
+      if (generation.modelId === 'fish-s3-pro') {
+        // Fish Audio keeps using its existing catalogue voice ID.
+        audio = await this.fishAudioService.synthesize({
+          text: generation.text,
+          language,
+          voiceId: generation.voiceId,
+          format: generation.outputFormat as 'mp3' | 'wav' | 'pcm',
+        });
+      } else {
+        // Resolve a Maya3 catalogue voice or an owned custom voice clone.
+        let engineVoice: string;
+
+        try {
+          engineVoice = this.voicesService.getEngineVoice(
+            generation.voiceId,
+          );
+        } catch (error) {
+          if (!(error instanceof NotFoundException)) {
+            throw error;
+          }
+
+          const customVoice = await this.voiceClonesService.resolveForTts(
+            generation.userId,
+            generation.voiceId,
+          );
+
+          engineVoice = customVoice.providerVoiceId;
+        }
+
+        audio = await this.maya3Service.synthesize({
+          text: generation.text,
+          language,
+          voice: engineVoice,
+        });
+      }
 
       const extension =
         generation.outputFormat === 'pcm'
@@ -465,8 +495,6 @@ try {
       });
 
       if (!completed) {
-        // Cancelled, or another run finished first. That run uses the same
-        // file path, so keep the file if the row is completed.
         await this.removeUnlessCompleted(generation.id, audioPath);
         return;
       }
@@ -474,12 +502,13 @@ try {
       this.recordGeneration('completed', generation.modelId, startedAt);
       this.logger.log(`TTS generation completed: ${generation.id}`);
     } catch (error) {
-      // Handled here, so BullMQ never sees it: report it explicitly.
       await this.tracer.captureError(
         error instanceof Error ? error : new Error(String(error)),
         { generationId: generation.id, modelId: generation.modelId },
       );
+
       this.recordGeneration('failed', generation.modelId, startedAt);
+
       this.logger.error(
         `TTS generation failed: ${generation.id}`,
         error instanceof Error ? error.stack : String(error),
@@ -543,7 +572,10 @@ try {
       .from(ttsGenerations)
       .where(eq(ttsGenerations.id, id))
       .limit(1);
-    if (row?.status !== 'completed') await this.audioStorage.remove(audioPath);
+
+    if (row?.status !== 'completed') {
+      await this.audioStorage.remove(audioPath);
+    }
   }
 
   private recordGeneration(
@@ -554,6 +586,7 @@ try {
     this.tracer
       .counter('tts_generations_total', { labels: ['status', 'model'] })
       .increment({ status, model });
+
     this.tracer
       .summary('tts_generation_duration_ms', {
         labels: ['completed', 'failed'],
